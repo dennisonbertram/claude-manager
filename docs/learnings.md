@@ -76,6 +76,21 @@ import '@uiw/react-md-editor/markdown-editor.css';
 />
 ```
 
+### Skill Description Generation Script
+```typescript
+// Script with beautiful console spinners
+// Uses Groq OSS OpenAI 20B model for fast, high-quality descriptions
+
+const spinner = ora('🔍 Discovering skills...').start();
+// Shows spinner during skill discovery
+
+// Individual AI generation spinners
+const generateSpinner = ora(`Generating description for ${skillName}...`).start();
+// Shows success/fail states: spinner.succeed() or spinner.fail()
+
+// Usage: npx tsx generate-skill-descriptions.ts
+```
+
 ## Assumptions Made
 - Skills follow the documented format with YAML frontmatter
 - Description field exists in frontmatter (optional)
@@ -98,3 +113,6 @@ import '@uiw/react-md-editor/markdown-editor.css';
 - ✅ Markdown editor loads with toolbar and live preview
 - ✅ CSS properly imported and bundled by webpack
 - ✅ Editor configuration optimized for markdown editing
+- ✅ Skill description generation script with beautiful spinners
+- ✅ Groq OSS OpenAI 20B model integration working
+- ✅ Console spinners show during discovery and AI generation phases
