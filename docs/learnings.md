@@ -30,8 +30,12 @@ Successfully enhanced the skills UI to display smaller cards with descriptions a
   - **Shows complete SKILL.md file** including YAML frontmatter with title/description
   - **Added frontmatter editing UI** with visual cards and tags:
     - Parses YAML frontmatter into structured data
-    - Arrays (like `allowed-tools`) display as badge tags
-    - Strings display in bordered boxes
+    - Arrays (like `allowed-tools`) display as **interactive badge tags** with remove functionality
+    - Strings display in bordered boxes with input editing
+    - **Edit mode features**:
+      - Click tag × to remove array items
+      - Add new items via input field (Enter key or Add button)
+      - Real-time editing with immediate visual feedback
     - Edit/Cancel toggle for metadata editing
     - Generates proper YAML when saving
   - **Integrated @uiw/react-md-editor** for rich markdown editing with:
