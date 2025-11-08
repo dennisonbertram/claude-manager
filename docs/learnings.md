@@ -50,6 +50,15 @@ Successfully enhanced the skills UI to display smaller cards with descriptions a
     - Displays with proper typography and formatting
     - Read-only view with scrollable content area
 
+### 4. Agents Table & Modal
+- **File**: `src/renderer/renderer.tsx`
+- **Changes**:
+  - Converted agents list to shadcn Table matching skills layout (Name + Line Count)
+  - Clickable rows open agent detail modal with rendered markdown
+  - Modal reuses shared file action toolbar (Finder + editor dropdown + Open button)
+  - Agent markdown rendered via same pipeline (remark-gfm, rehype-slug/autolink/highlight)
+  - Shared helpers introduced for markdown viewer and file actions
+
 ## Technical Implementation Details
 
 ### Frontmatter Parsing
