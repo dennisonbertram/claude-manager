@@ -92,16 +92,36 @@ ipcMain.handle('file:open-in-finder', async (_event, payload: { filePath: string
   }
 });
 
-ipcMain.handle('file:open-in-editor', async (_event, payload: { filePath: string }) => {
+ipcMain.handle('file:open-in-editor', async (_event, payload: { filePath: string, editorPath?: string }) => {
   console.log('Handling file:open-in-editor with payload:', payload);
   try {
-    const { filePath } = payload;
+    const { filePath, editorPath } = payload;
     const fullPath = path.resolve(filePath);
-    console.log('Resolved path:', fullPath);
+    console.log('Resolved path:', fullPath, 'editor:', editorPath);
 
-    // Open the file in the default application (usually a text editor)
+    if (editorPath && editorPath !== 'default') {
+      // Try to open with specific editor
+      const { exec } = require('child_process');
+      const { promisify } = require('util');
+      const execAsync = promisify(exec);
+
+      try {
+        // For macOS, use open -a "App Name" file
+        // Extract app name from path
+        const appName = editorPath.split('/').pop()?.replace('.app', '');
+        if (appName) {
+          await execAsync(`open -a "${appName}" "${fullPath}"`);
+          console.log(`Successfully opened file in ${appName}`);
+          return { success: true };
+        }
+      } catch (specificError) {
+        console.log('Failed to open with specific editor, falling back to default');
+      }
+    }
+
+    // Fallback: Open the file in the default application
     await shell.openPath(fullPath);
-    console.log('Successfully opened file in editor');
+    console.log('Successfully opened file in default editor');
     return { success: true };
   } catch (error: any) {
     console.error('Error opening file in editor:', error);

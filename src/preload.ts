@@ -16,9 +16,9 @@ const electronAPI = {
     return ipcRenderer.invoke('file:open-in-finder', { filePath });
   },
 
-  openFileInEditor: (filePath: string) => {
-    console.log('Calling openFileInEditor with:', filePath);
-    return ipcRenderer.invoke('file:open-in-editor', { filePath });
+  openFileInEditor: (filePath: string, editorPath?: string) => {
+    console.log('Calling openFileInEditor with:', filePath, 'editor:', editorPath);
+    return ipcRenderer.invoke('file:open-in-editor', { filePath, editorPath });
   },
 
   onSettingsFileChanged: (

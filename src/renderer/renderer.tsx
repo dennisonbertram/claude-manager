@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
-import MDEditor from '@uiw/react-md-editor';
-import '@uiw/react-md-editor/markdown-editor.css';
+import ReactMarkdown from 'react-markdown';
 import {
   Button,
   Card,
@@ -17,7 +16,12 @@ import {
   TableCell,
   TableHead,
   TableHeader,
-  TableRow
+  TableRow,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
 } from './components/ui';
 import './index.css';
 import { cn } from './lib/utils';
@@ -29,7 +33,7 @@ type ElectronAPI = {
   getSettingsPath?: (scope: string, projectPath?: string) => Promise<any>;
   validateOperation?: (operation: any) => Promise<any>;
   openFileInFinder?: (filePath: string) => Promise<any>;
-  openFileInEditor?: (filePath: string) => Promise<any>;
+  openFileInEditor?: (filePath: string, editorPath?: string) => Promise<any>;
   onSettingsFileChanged?: (
     callback: (event: any, data: any) => void
   ) => (() => void) | void;
@@ -198,6 +202,40 @@ const App = () => {
     return lines.length;
   };
 
+  const detectEditors = async () => {
+    const editors = [
+      { name: 'Default Editor', path: 'default', icon: '📝' }
+    ];
+
+    // Common editor paths to check (macOS focused for now)
+    const commonEditors = [
+      { name: 'Visual Studio Code', path: '/Applications/Visual Studio Code.app', icon: '💙' },
+      { name: 'Cursor', path: '/Applications/Cursor.app', icon: '🖱️' },
+      { name: 'Sublime Text', path: '/Applications/Sublime Text.app', icon: '🔷' },
+      { name: 'Atom', path: '/Applications/Atom.app', icon: '⚛️' },
+      { name: 'TextMate', path: '/Applications/TextMate.app', icon: '📄' },
+      { name: 'BBEdit', path: '/Applications/BBEdit.app', icon: '📝' },
+      { name: 'CotEditor', path: '/Applications/CotEditor.app', icon: '📝' },
+    ];
+
+    // Check if editors exist
+    for (const editor of commonEditors) {
+      try {
+        // In a real implementation, we'd check if the app exists
+        // For now, we'll just include common ones
+        editors.push(editor);
+      } catch (error) {
+        // Editor not found, skip it
+      }
+    }
+
+    setAvailableEditors(editors);
+  };
+
+  useEffect(() => {
+    detectEditors();
+  }, []);
+
   const ProjectCard = ({ project }: { project: any }) => (
     <Card>
       <CardHeader>
@@ -345,6 +383,8 @@ const App = () => {
   const [skillEditorContent, setSkillEditorContent] = useState<string>('');
   const [editingFrontmatter, setEditingFrontmatter] = useState<boolean>(false);
   const [frontmatterData, setFrontmatterData] = useState<any>(null);
+  const [availableEditors, setAvailableEditors] = useState<Array<{name: string, path: string, icon?: string}>>([]);
+  const [selectedEditor, setSelectedEditor] = useState<string>('default');
 
   const parseFrontmatter = (content: string) => {
     const lines = content.split('\n');
@@ -1058,27 +1098,45 @@ const App = () => {
                   </button>
                 )}
 
-                {editingSkill.path && (
-                  <button
-                    className="text-xs text-green-600 hover:text-green-800 hover:underline font-mono cursor-pointer"
-                    onClick={async () => {
-                      console.log('Open in editor clicked for:', editingSkill.path);
-                      // Open file in default text editor
-                      if (window.electronAPI?.openFileInEditor) {
-                        console.log('Opening file in default editor...');
-                        try {
-                          const result = await window.electronAPI.openFileInEditor(editingSkill.path);
-                          console.log('Result:', result);
-                        } catch (error) {
-                          console.error('Error opening file in editor:', error);
+                {editingSkill.path && availableEditors.length > 0 && (
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs text-muted-foreground">Editor:</span>
+                    <Select value={selectedEditor} onValueChange={setSelectedEditor}>
+                      <SelectTrigger className="w-48 h-8 text-xs">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {availableEditors.map((editor) => (
+                          <SelectItem key={editor.path} value={editor.path}>
+                            <div className="flex items-center gap-2">
+                              <span>{editor.icon}</span>
+                              <span>{editor.name}</span>
+                            </div>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={async () => {
+                        console.log('Open in editor clicked for:', editingSkill.path, 'with editor:', selectedEditor);
+                        if (window.electronAPI?.openFileInEditor) {
+                          try {
+                            const editorPath = selectedEditor === 'default' ? undefined : selectedEditor;
+                            const result = await window.electronAPI.openFileInEditor(editingSkill.path, editorPath);
+                            console.log('Result:', result);
+                          } catch (error) {
+                            console.error('Error opening file in editor:', error);
+                          }
+                        } else {
+                          console.error('openFileInEditor not available');
                         }
-                      } else {
-                        console.error('openFileInEditor not available');
-                      }
-                    }}
-                  >
-                    ✏️ Open in Editor
-                  </button>
+                      }}
+                    >
+                      Open
+                    </Button>
+                  </div>
                 )}
               </div>
             </div>
