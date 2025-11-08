@@ -388,13 +388,6 @@ const App = () => {
                         <Badge variant="outline" className="text-xs ml-2">Skill</Badge>
                       </div>
                     </CardHeader>
-                    <CardContent className="pt-0">
-                  <div className="space-y-2">
-                      <p className="text-xs text-muted-foreground line-clamp-2">
-                        {getMarkdownPreview(skill.content)}
-                      </p>
-                  </div>
-                    </CardContent>
                   </Card>
                 ))}
               </div>
