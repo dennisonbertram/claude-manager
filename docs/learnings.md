@@ -46,9 +46,9 @@ Successfully enhanced the skills UI to display smaller cards with descriptions a
   - Applies `rehype-slug` + `rehype-autolink-headings` for anchored headings
   - Uses `rehype-highlight` + `highlight.js` GitHub theme for syntax-highlighted code blocks
   - Custom components add better styling for tables, inline code, and links
-    - Extracts content from YAML frontmatter (removes metadata)
-    - Displays with proper typography and formatting
-    - Read-only view with scrollable content area
+  - Extracts content from YAML frontmatter (removes metadata)
+  - Displays with proper typography and formatting
+  - Single-scroll modal layout (outer container scrolls; markdown centered with generous padding)
 
 ### 4. Agents Table & Modal
 - **File**: `src/renderer/renderer.tsx`
