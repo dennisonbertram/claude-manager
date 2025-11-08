@@ -342,29 +342,114 @@ const App = () => {
 
   const [editingSkill, setEditingSkill] = useState<any>(null);
   const [skillEditorContent, setSkillEditorContent] = useState<string>('');
+  const [editingFrontmatter, setEditingFrontmatter] = useState<boolean>(false);
+  const [frontmatterData, setFrontmatterData] = useState<any>(null);
+
+  const parseFrontmatter = (content: string) => {
+    const lines = content.split('\n');
+    if (lines.length < 2 || !lines[0].trim().startsWith('---')) {
+      return { frontmatter: {}, body: content };
+    }
+
+    let frontmatterEnd = -1;
+    for (let i = 1; i < lines.length; i++) {
+      if (lines[i].trim() === '---') {
+        frontmatterEnd = i;
+        break;
+      }
+    }
+
+    if (frontmatterEnd === -1) {
+      return { frontmatter: {}, body: content };
+    }
+
+    const frontmatterLines = lines.slice(1, frontmatterEnd);
+    const body = lines.slice(frontmatterEnd + 1).join('\n');
+
+    // Simple YAML parsing
+    const frontmatter: any = {};
+    frontmatterLines.forEach(line => {
+      const trimmed = line.trim();
+      if (trimmed && trimmed.includes(':')) {
+        const [key, ...valueParts] = trimmed.split(':');
+        const value = valueParts.join(':').trim();
+
+        // Handle arrays like [Read, Write, Bash]
+        if (value.startsWith('[') && value.endsWith(']')) {
+          try {
+            frontmatter[key.trim()] = JSON.parse(value);
+          } catch {
+            frontmatter[key.trim()] = value;
+          }
+        } else if (value.startsWith('"') && value.endsWith('"')) {
+          frontmatter[key.trim()] = value.slice(1, -1);
+        } else if (value.startsWith("'") && value.endsWith("'")) {
+          frontmatter[key.trim()] = value.slice(1, -1);
+        } else {
+          frontmatter[key.trim()] = value;
+        }
+      }
+    });
+
+    return { frontmatter, body };
+  };
+
+  const generateFrontmatter = (data: any) => {
+    const lines = ['---'];
+
+    Object.entries(data).forEach(([key, value]) => {
+      if (Array.isArray(value)) {
+        lines.push(`${key}: ${JSON.stringify(value)}`);
+      } else if (typeof value === 'string' && value.includes('\n')) {
+        lines.push(`${key}: "${value.replace(/"/g, '\\"')}"`);
+      } else if (typeof value === 'string') {
+        lines.push(`${key}: "${value}"`);
+      } else {
+        lines.push(`${key}: ${value}`);
+      }
+    });
+
+    lines.push('---');
+    return lines.join('\n');
+  };
 
   const handleSkillClick = (skill: any) => {
     console.log('Skill clicked:', skill);
     console.log('Skill fullContent:', skill.fullContent);
     console.log('Skill content:', skill.content);
     setEditingSkill(skill);
-    setSkillEditorContent(skill.fullContent || skill.content || '');
+
+    const content = skill.fullContent || skill.content || '';
+    const { frontmatter, body } = parseFrontmatter(content);
+
+    setFrontmatterData(frontmatter);
+    setSkillEditorContent(body);
+    setEditingFrontmatter(false);
   };
 
   const handleSkillSave = async () => {
     if (!editingSkill) return;
 
-    // TODO: Implement save functionality to write back to file
-    console.log('Saving skill:', editingSkill.name, skillEditorContent);
+    // Combine frontmatter and content
+    const newFrontmatter = generateFrontmatter(frontmatterData);
+    const fullContent = `${newFrontmatter}\n\n${skillEditorContent}`;
 
+    console.log('Saving skill:', editingSkill.name);
+    console.log('Full content:', fullContent);
+
+    // TODO: Implement actual file writing
     // For now, just close the editor
     setEditingSkill(null);
     setSkillEditorContent('');
+    setFrontmatterData(null);
+    setEditingFrontmatter(false);
   };
 
   const handleSkillCancel = () => {
     setEditingSkill(null);
     setSkillEditorContent('');
+    setFrontmatterData(null);
+    setEditingFrontmatter(false);
   };
 
   const renderSkillsSection = () => {
@@ -968,7 +1053,77 @@ const App = () => {
                 </button>
               )}
             </div>
-            <div className="p-6">
+            <div className="p-6 space-y-4">
+              {/* Frontmatter Display/Edit */}
+              <div className="border rounded-lg p-4 bg-muted/20">
+                <div className="flex items-center justify-between mb-3">
+                  <h3 className="text-sm font-medium">Skill Metadata</h3>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setEditingFrontmatter(!editingFrontmatter)}
+                  >
+                    {editingFrontmatter ? 'Cancel' : 'Edit Metadata'}
+                  </Button>
+                </div>
+
+                {editingFrontmatter ? (
+                  <div className="space-y-3">
+                    {frontmatterData && Object.entries(frontmatterData).map(([key, value]) => (
+                      <div key={key} className="flex flex-col space-y-1">
+                        <label className="text-xs font-medium text-muted-foreground capitalize">
+                          {key.replace(/([A-Z])/g, ' $1').toLowerCase()}
+                        </label>
+                        {Array.isArray(value) ? (
+                          <div className="flex flex-wrap gap-1">
+                            {value.map((item: string, index: number) => (
+                              <Badge key={index} variant="secondary" className="text-xs">
+                                {item}
+                              </Badge>
+                            ))}
+                          </div>
+                        ) : (
+                          <input
+                            type="text"
+                            value={String(value)}
+                            onChange={(e) => {
+                              const newData = { ...frontmatterData };
+                              newData[key] = e.target.value;
+                              setFrontmatterData(newData);
+                            }}
+                            className="px-2 py-1 text-sm border rounded w-full"
+                          />
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {frontmatterData && Object.entries(frontmatterData).map(([key, value]) => (
+                      <div key={key} className="space-y-2">
+                        <div className="text-xs font-medium text-muted-foreground capitalize">
+                          {key.replace(/([A-Z])/g, ' $1').toLowerCase()}
+                        </div>
+                        {Array.isArray(value) ? (
+                          <div className="flex flex-wrap gap-1">
+                            {value.map((item: string, index: number) => (
+                              <Badge key={index} variant="secondary" className="text-xs">
+                                {item}
+                              </Badge>
+                            ))}
+                          </div>
+                        ) : (
+                          <div className="text-sm p-2 bg-background rounded border">
+                            {String(value)}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Markdown Editor */}
               <div className="h-96 border rounded-md overflow-hidden">
                 <MDEditor
                   value={skillEditorContent}
