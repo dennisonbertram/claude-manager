@@ -11,6 +11,11 @@ const electronAPI = {
   resolveSettingsHierarchy: (discoveries: unknown) =>
     ipcRenderer.invoke('settings:resolve-hierarchy', discoveries),
 
+  openFileInFinder: (filePath: string) => {
+    console.log('Calling openFileInFinder with:', filePath);
+    return ipcRenderer.invoke('file:open-in-finder', { filePath });
+  },
+
   onSettingsFileChanged: (
     callback: (event: IpcRendererEvent, data: any) => void
   ) => {

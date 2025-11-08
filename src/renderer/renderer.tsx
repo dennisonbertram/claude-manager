@@ -22,6 +22,7 @@ type ElectronAPI = {
   editSetting?: (operation: any) => Promise<any>;
   getSettingsPath?: (scope: string, projectPath?: string) => Promise<any>;
   validateOperation?: (operation: any) => Promise<any>;
+  openFileInFinder?: (filePath: string) => Promise<any>;
   onSettingsFileChanged?: (
     callback: (event: any, data: any) => void
   ) => (() => void) | void;
@@ -327,8 +328,11 @@ const App = () => {
   const [skillEditorContent, setSkillEditorContent] = useState<string>('');
 
   const handleSkillClick = (skill: any) => {
+    console.log('Skill clicked:', skill);
+    console.log('Skill fullContent:', skill.fullContent);
+    console.log('Skill content:', skill.content);
     setEditingSkill(skill);
-    setSkillEditorContent(skill.fullContent || '');
+    setSkillEditorContent(skill.fullContent || skill.content || '');
   };
 
   const handleSkillSave = async () => {
@@ -373,7 +377,7 @@ const App = () => {
                     className="cursor-pointer hover:shadow-md transition-shadow"
                     onClick={() => handleSkillClick(skill)}
                   >
-                <CardHeader className="pb-2">
+                <CardHeader className="px-4 py-3 pb-2">
                   <div className="flex justify-between items-start">
                     <div className="flex-1 min-w-0">
                       <CardTitle className="text-sm font-medium leading-tight">
@@ -917,12 +921,34 @@ const App = () => {
           <div className="bg-background rounded-lg shadow-lg max-w-4xl w-full mx-4 max-h-[90vh] overflow-hidden">
             <div className="p-6 border-b">
               <h2 className="text-xl font-semibold">
-                Edit Skill: {editingSkill.description ?? editingSkill.name}
+                {editingSkill.name}
               </h2>
-              {editingSkill.path && (
-                <p className="text-sm text-muted-foreground font-mono mt-1">
-                  {editingSkill.path}
+              {editingSkill.description && (
+                <p className="text-sm text-muted-foreground mt-1">
+                  {editingSkill.description}
                 </p>
+              )}
+              {editingSkill.path && (
+                <button
+                  className="text-xs text-blue-600 hover:text-blue-800 hover:underline font-mono mt-2 cursor-pointer"
+                  onClick={async () => {
+                    console.log('File path button clicked for:', editingSkill.path);
+                    // Open file in Finder/Explorer
+                    if (window.electronAPI?.openFileInFinder) {
+                      console.log('Calling openFileInFinder...');
+                      try {
+                        const result = await window.electronAPI.openFileInFinder(editingSkill.path);
+                        console.log('Result:', result);
+                      } catch (error) {
+                        console.error('Error calling openFileInFinder:', error);
+                      }
+                    } else {
+                      console.error('openFileInFinder not available');
+                    }
+                  }}
+                >
+                  📁 {editingSkill.path}
+                </button>
               )}
             </div>
             <div className="p-6">

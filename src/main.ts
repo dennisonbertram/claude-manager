@@ -1,10 +1,12 @@
-import { app, BrowserWindow, ipcMain } from 'electron';
+import { app, BrowserWindow, ipcMain, shell } from 'electron';
 import path from 'path';
 import {
   discoverSettings,
   resolveSettingsHierarchy
 } from './main/services/settings-discovery';
 import type { SettingsDiscoveryResult } from './main/services/settings-discovery';
+
+console.log('Main process starting...');
 
 declare const MAIN_WINDOW_WEBPACK_ENTRY: string;
 declare const MAIN_WINDOW_PRELOAD_WEBPACK_ENTRY: string;
@@ -44,6 +46,7 @@ ipcMain.handle('settings:discover', async (_event, payload: { startPath?: string
 
   try {
     const discoveries = await discoverSettings(startPath);
+    console.log('Sending skill data:', discoveries.user.skills[0]); // Debug first skill
     return { success: true, data: discoveries };
   } catch (error: any) {
     return {
@@ -67,5 +70,26 @@ ipcMain.handle(
     }
   }
 );
+
+console.log('Registering file:open-in-finder handler');
+ipcMain.handle('file:open-in-finder', async (_event, payload: { filePath: string }) => {
+  console.log('Handling file:open-in-finder with payload:', payload);
+  try {
+    const { filePath } = payload;
+    const fullPath = path.resolve(filePath);
+    console.log('Resolved path:', fullPath);
+
+    // Show the file in Finder/Explorer
+    await shell.showItemInFolder(fullPath);
+    console.log('Successfully opened file in Finder');
+    return { success: true };
+  } catch (error: any) {
+    console.error('Error opening file in Finder:', error);
+    return {
+      success: false,
+      error: error?.message ?? String(error)
+    };
+  }
+});
 
 
