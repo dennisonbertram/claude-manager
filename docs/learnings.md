@@ -27,6 +27,11 @@ Successfully enhanced the skills UI to display smaller cards with descriptions a
   - Created modal overlay with backdrop for editing skill content
   - Added click handlers for opening editor, saving, and canceling
   - Modal includes skill name/description in header and file path
+  - **Scrollable modal layout**:
+    - Header fixed at top
+    - Content area scrolls when content exceeds viewport
+    - Footer with Save/Cancel buttons fixed at bottom
+    - Proper flex layout prevents overflow issues
   - **Shows complete SKILL.md file** including YAML frontmatter with title/description
   - **Added frontmatter editing UI** with visual cards and tags:
     - Parses YAML frontmatter into structured data
