@@ -13,10 +13,29 @@
 - MVP prioritizes settings, MCP, and discovery/precedence ahead of advanced plugin management.
 - Enterprise paths and macOS/Linux/Windows variants will be supported; we’ll validate at runtime and degrade gracefully.
 
+### UI Foundation Setup (2025-11-08)
+- **Tailwind in Electron**: Need to configure content paths for renderer directory specifically
+- **shadcn/ui compatibility**: Works well with Electron + React + TypeScript
+- **CSS variables**: Essential for theming support (light/dark modes)
+- **Component organization**: `components/ui/` pattern scales well for shadcn/ui
+- **Radix UI dependencies**: Required for complex components like Tabs and ScrollArea
+- **Badge variants**: Color coding works well for scope identification (enterprise=red, user=blue, etc.)
+- **Responsive design**: Grid layouts adapt well to different screen sizes
+- **Scrollable content**: Essential for long lists of settings and extensions
+- **Visual hierarchy**: Clear separation between different types of information
+
+### Interface Design Patterns (2025-11-08)
+- **4-tab layout**: Overview (dashboard), Settings Files (detailed), Projects (list), Hierarchy (resolution)
+- **Status indicators**: Checkmarks/X marks for presence, badges for counts, color coding for scopes
+- **Information density**: Balance between summary cards and detailed expandable content
+- **Real-time feedback**: File change notifications provide immediate user feedback
+- **Progressive disclosure**: Show summary first, allow drilling down into details
+- **Context preservation**: Show file paths and relationships to help users understand context
+
 ## Next steps (implementation-oriented, high-level)
 
-- Scaffold Electron app with React UI and IPC layer.
-- Implement discovery + precedence resolver + cache + watchers.
+- ✅ Scaffold Electron app with React UI and IPC layer.
+- ✅ Implement discovery + precedence resolver + cache + watchers.
 - Add settings editor with JSON schema validation and safe write flow.
 - Add MCP registry view with per-scope ops and conflict UI.
 - Basic skills/subagents listing and inline edits.

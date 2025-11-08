@@ -1,0 +1,62 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    font-family: "Söhne", "Inter", "Helvetica Neue", Arial, sans-serif;
+    --background: 34 32% 95%;
+    --foreground: 258 24% 16%;
+    --card: 0 0% 100%;
+    --card-foreground: 258 24% 16%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 258 24% 16%;
+    --primary: 262 70% 57%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 34 28% 88%;
+    --secondary-foreground: 258 20% 25%;
+    --muted: 34 24% 90%;
+    --muted-foreground: 257 17% 38%;
+    --accent: 36 70% 84%;
+    --accent-foreground: 258 24% 16%;
+    --destructive: 0 72% 54%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 34 24% 85%;
+    --input: 34 24% 85%;
+    --ring: 262 70% 57%;
+    --radius: 0.75rem;
+  }
+
+  .dark {
+    font-family: "Söhne", "Inter", "Helvetica Neue", Arial, sans-serif;
+    --background: 258 40% 9%;
+    --foreground: 32 30% 96%;
+    --card: 258 36% 12%;
+    --card-foreground: 32 30% 96%;
+    --popover: 258 36% 12%;
+    --popover-foreground: 32 30% 96%;
+    --primary: 262 75% 66%;
+    --primary-foreground: 258 40% 10%;
+    --secondary: 258 32% 20%;
+    --secondary-foreground: 32 30% 92%;
+    --muted: 258 28% 22%;
+    --muted-foreground: 32 24% 76%;
+    --accent: 35 70% 40%;
+    --accent-foreground: 32 30% 96%;
+    --destructive: 0 70% 48%;
+    --destructive-foreground: 32 30% 96%;
+    --border: 258 32% 26%;
+    --input: 258 32% 26%;
+    --ring: 262 75% 66%;
+    --radius: 0.75rem;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+}

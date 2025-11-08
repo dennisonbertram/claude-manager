@@ -1,7 +1,27 @@
-import { contextBridge } from 'electron';
+import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
 
-contextBridge.exposeInMainWorld('electron', {
-  // Placeholder for future IPC APIs
-});
+type DiscoverPayload = {
+  startPath?: string;
+};
 
+const electronAPI = {
+  discoverSettings: (startPath?: string) =>
+    ipcRenderer.invoke('settings:discover', { startPath } satisfies DiscoverPayload),
 
+  resolveSettingsHierarchy: (discoveries: unknown) =>
+    ipcRenderer.invoke('settings:resolve-hierarchy', discoveries),
+
+  onSettingsFileChanged: (
+    callback: (event: IpcRendererEvent, data: any) => void
+  ) => {
+    const listener = (event: IpcRendererEvent, data: any) => callback(event, data);
+    ipcRenderer.on('settings:file-changed', listener);
+    return () => {
+      ipcRenderer.removeListener('settings:file-changed', listener);
+    };
+  },
+
+  removeAllListeners: (channel: string) => ipcRenderer.removeAllListeners(channel)
+};
+
+contextBridge.exposeInMainWorld('electronAPI', electronAPI);

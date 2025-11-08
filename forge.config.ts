@@ -39,11 +39,22 @@ const rendererConfig: WebpackConfiguration = {
           loader: 'ts-loader',
           options: { transpileOnly: true }
         }
+      },
+      {
+        test: /\.css$/,
+        use: [
+          'style-loader',
+          'css-loader',
+          'postcss-loader',
+        ],
       }
     ]
   },
   resolve: {
-    extensions: ['.tsx', '.ts', '.js']
+    extensions: ['.tsx', '.ts', '.js', '.css'],
+    alias: {
+      '@': path.resolve(__dirname, 'src/renderer')
+    }
   }
 };
 
@@ -53,9 +64,8 @@ const config: ForgeConfig = {
   },
   plugins: [
     new WebpackPlugin({
-      devServer: {
-        port: HIGH_DEV_PORT
-      },
+      port: HIGH_DEV_PORT,
+      devServer: {},
       mainConfig,
       renderer: {
         config: rendererConfig,
