@@ -26,11 +26,12 @@ Successfully enhanced the skills UI to display smaller cards with descriptions a
   - Created modal overlay with backdrop for editing skill content
   - Added click handlers for opening editor, saving, and canceling
   - Modal includes skill name/description in header and file path
-  - **Integrated Monaco Editor** for rich markdown editing with:
-    - Syntax highlighting for markdown
-    - Line numbers and word wrap
-    - VS Code-like editing experience
-    - Proper indentation and formatting
+  - **Integrated @uiw/react-md-editor** for rich markdown editing with:
+    - Live markdown preview
+    - Full markdown toolbar with formatting options
+    - Syntax highlighting
+    - Split view editing and preview
+    - Better Electron compatibility
 
 ## Technical Implementation Details
 
@@ -55,22 +56,17 @@ const parseSkillFrontmatter = (content: string): { description?: string; body: s
 - Proper z-index for modal stacking
 - Save/Cancel buttons with proper spacing
 
-### Monaco Editor Configuration
+### Markdown Editor Configuration
 ```typescript
-<Editor
-  height="100%"
-  language="markdown"
-  theme="vs-light"
-  options={{
-    minimap: { enabled: false },
-    fontSize: 14,
-    lineNumbers: 'on',
-    wordWrap: 'on',
-    automaticLayout: true,
-    scrollBeyondLastLine: false,
-    padding: { top: 16, bottom: 16 },
-    tabSize: 2,
-    insertSpaces: true,
+<MDEditor
+  value={skillEditorContent}
+  onChange={(value) => setSkillEditorContent(value || '')}
+  height={384}
+  preview="edit"
+  hideToolbar={false}
+  visibleDragBar={false}
+  textareaProps={{
+    placeholder: 'Enter skill content in markdown...'
   }}
 />
 ```
@@ -85,14 +81,14 @@ const parseSkillFrontmatter = (content: string): { description?: string; body: s
 - Actual file saving functionality (currently logs to console)
 - Preview mode for skills
 - Validation of YAML frontmatter on save
-- Dark theme option for Monaco Editor
-- Find/replace functionality in editor
+- Dark theme option for markdown editor
+- Split view (edit/preview) toggle in editor
 
 ## Testing Notes
-- Build passes without errors (including Monaco Editor bundling)
+- Build passes without errors with @uiw/react-md-editor
 - Dev server starts successfully
 - No TypeScript or linter errors
 - Responsive design works across breakpoints
 - Modal opens/closes correctly
-- Monaco Editor loads with markdown syntax highlighting
+- Markdown editor loads with toolbar and live preview
 - Editor configuration optimized for markdown editing

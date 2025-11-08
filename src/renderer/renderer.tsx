@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
-import Editor from '@monaco-editor/react';
+import MDEditor from '@uiw/react-md-editor';
 import {
   Button,
   Card,
@@ -928,24 +928,18 @@ const App = () => {
             </div>
             <div className="p-6">
               <div className="h-96 border rounded-md overflow-hidden">
-                <Editor
-                  height="100%"
-                  language="markdown"
+                <MDEditor
                   value={skillEditorContent}
-                  onChange={(value) => setSkillEditorContent(value || '')}
-                  theme="vs-light"
-                  options={{
-                    minimap: { enabled: false },
-                    fontSize: 14,
-                    lineNumbers: 'on',
-                    wordWrap: 'on',
-                    automaticLayout: true,
-                    scrollBeyondLastLine: false,
-                    padding: { top: 16, bottom: 16 },
-                    tabSize: 2,
-                    insertSpaces: true,
+                  onChange={(value) => {
+                    setSkillEditorContent(value || '');
                   }}
-                  loading={<div className="flex items-center justify-center h-full">Loading editor...</div>}
+                  height={384}
+                  preview="edit"
+                  hideToolbar={false}
+                  visibleDragBar={false}
+                  textareaProps={{
+                    placeholder: 'Enter skill content in markdown...'
+                  }}
                 />
               </div>
             </div>
