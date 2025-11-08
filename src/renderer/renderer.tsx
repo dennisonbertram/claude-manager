@@ -420,7 +420,10 @@ const App = () => {
     setEditingSkill(skill);
 
     const content = skill.fullContent || skill.content || '';
+    console.log('Content to parse:', content);
     const { frontmatter, body } = parseFrontmatter(content);
+    console.log('Parsed frontmatter:', frontmatter);
+    console.log('Parsed body:', body);
 
     setFrontmatterData(frontmatter);
     setSkillEditorContent(body);
@@ -1020,8 +1023,8 @@ const App = () => {
       {/* Skill Editor Modal */}
       {editingSkill && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-background rounded-lg shadow-lg max-w-4xl w-full mx-4 max-h-[90vh] overflow-hidden">
-            <div className="p-6 border-b">
+          <div className="bg-background rounded-lg shadow-lg max-w-4xl w-full mx-4 max-h-[90vh] flex flex-col">
+            <div className="p-6 border-b flex-shrink-0">
               <h2 className="text-xl font-semibold">
                 {editingSkill.name}
               </h2>
@@ -1053,7 +1056,7 @@ const App = () => {
                 </button>
               )}
             </div>
-            <div className="p-6 space-y-4">
+            <div className="flex-1 overflow-y-auto p-6 space-y-4">
               {/* Frontmatter Display/Edit */}
               <div className="border rounded-lg p-4 bg-muted/20">
                 <div className="flex items-center justify-between mb-3">
@@ -1069,7 +1072,10 @@ const App = () => {
 
                 {editingFrontmatter ? (
                   <div className="space-y-3">
-                    {frontmatterData && Object.entries(frontmatterData).map(([key, value]) => (
+                    {console.log('Rendering edit mode, frontmatterData:', frontmatterData)}
+                    {frontmatterData && Object.entries(frontmatterData).map(([key, value]) => {
+                      console.log(`Rendering field ${key}:`, value, 'isArray:', Array.isArray(value));
+                      return (
                       <div key={key} className="flex flex-col space-y-1">
                         <label className="text-xs font-medium text-muted-foreground capitalize">
                           {key.replace(/([A-Z])/g, ' $1').toLowerCase()}
@@ -1132,11 +1138,15 @@ const App = () => {
                           />
                         )}
                       </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 ) : (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {frontmatterData && Object.entries(frontmatterData).map(([key, value]) => (
+                    {console.log('Rendering read mode, frontmatterData:', frontmatterData)}
+                    {frontmatterData && Object.entries(frontmatterData).map(([key, value]) => {
+                      console.log(`Rendering read field ${key}:`, value, 'isArray:', Array.isArray(value));
+                      return (
                       <div key={key} className="space-y-2">
                         <div className="text-xs font-medium text-muted-foreground capitalize">
                           {key.replace(/([A-Z])/g, ' $1').toLowerCase()}
@@ -1155,7 +1165,8 @@ const App = () => {
                           </div>
                         )}
                       </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
               </div>
@@ -1177,7 +1188,7 @@ const App = () => {
                 />
               </div>
             </div>
-            <div className="p-6 border-t flex justify-end gap-3">
+            <div className="flex-shrink-0 p-6 border-t flex justify-end gap-3">
               <Button variant="outline" onClick={handleSkillCancel}>
                 Cancel
               </Button>
