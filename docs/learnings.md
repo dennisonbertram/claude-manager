@@ -26,7 +26,11 @@ Successfully enhanced the skills UI to display smaller cards with descriptions a
   - Created modal overlay with backdrop for editing skill content
   - Added click handlers for opening editor, saving, and canceling
   - Modal includes skill name/description in header and file path
-  - Large textarea with monospace font for editing markdown content
+  - **Integrated Monaco Editor** for rich markdown editing with:
+    - Syntax highlighting for markdown
+    - Line numbers and word wrap
+    - VS Code-like editing experience
+    - Proper indentation and formatting
 
 ## Technical Implementation Details
 
@@ -51,6 +55,26 @@ const parseSkillFrontmatter = (content: string): { description?: string; body: s
 - Proper z-index for modal stacking
 - Save/Cancel buttons with proper spacing
 
+### Monaco Editor Configuration
+```typescript
+<Editor
+  height="100%"
+  language="markdown"
+  theme="vs-light"
+  options={{
+    minimap: { enabled: false },
+    fontSize: 14,
+    lineNumbers: 'on',
+    wordWrap: 'on',
+    automaticLayout: true,
+    scrollBeyondLastLine: false,
+    padding: { top: 16, bottom: 16 },
+    tabSize: 2,
+    insertSpaces: true,
+  }}
+/>
+```
+
 ## Assumptions Made
 - Skills follow the documented format with YAML frontmatter
 - Description field exists in frontmatter (optional)
@@ -59,14 +83,16 @@ const parseSkillFrontmatter = (content: string): { description?: string; body: s
 
 ## Future Enhancements Needed
 - Actual file saving functionality (currently logs to console)
-- Syntax highlighting in editor
 - Preview mode for skills
 - Validation of YAML frontmatter on save
-- Undo/redo functionality in editor
+- Dark theme option for Monaco Editor
+- Find/replace functionality in editor
 
 ## Testing Notes
-- Build passes without errors
+- Build passes without errors (including Monaco Editor bundling)
 - Dev server starts successfully
 - No TypeScript or linter errors
 - Responsive design works across breakpoints
 - Modal opens/closes correctly
+- Monaco Editor loads with markdown syntax highlighting
+- Editor configuration optimized for markdown editing
