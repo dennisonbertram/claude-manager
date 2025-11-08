@@ -58,6 +58,10 @@ const parseSkillFrontmatter = (content: string): { description?: string; body: s
 
 ### Markdown Editor Configuration
 ```typescript
+// CSS import (required)
+import '@uiw/react-md-editor/markdown-editor.css';
+
+// Component usage
 <MDEditor
   value={skillEditorContent}
   onChange={(value) => setSkillEditorContent(value || '')}
@@ -85,10 +89,11 @@ const parseSkillFrontmatter = (content: string): { description?: string; body: s
 - Split view (edit/preview) toggle in editor
 
 ## Testing Notes
-- Build passes without errors with @uiw/react-md-editor
-- Dev server starts successfully
-- No TypeScript or linter errors
-- Responsive design works across breakpoints
-- Modal opens/closes correctly
-- Markdown editor loads with toolbar and live preview
-- Editor configuration optimized for markdown editing
+- ✅ Build passes without errors with @uiw/react-md-editor
+- ✅ Dev server starts successfully
+- ✅ No TypeScript or linter errors
+- ✅ Responsive design works across breakpoints
+- ✅ Modal opens/closes correctly
+- ✅ Markdown editor loads with toolbar and live preview
+- ✅ CSS properly imported and bundled by webpack
+- ✅ Editor configuration optimized for markdown editing
