@@ -41,8 +41,11 @@ Successfully enhanced the skills UI to display smaller cards with descriptions a
     - Content area scrolls when content exceeds viewport
     - Footer with Close button fixed at bottom
     - Proper flex layout prevents overflow issues
-  - **Shows skill content as rendered markdown**:
-    - Uses `react-markdown` to render markdown content
+- **Shows skill content as rendered markdown**:
+  - Uses `react-markdown` with `remark-gfm` to support GitHub-flavored markdown (tables, checklists)
+  - Applies `rehype-slug` + `rehype-autolink-headings` for anchored headings
+  - Uses `rehype-highlight` + `highlight.js` GitHub theme for syntax-highlighted code blocks
+  - Custom components add better styling for tables, inline code, and links
     - Extracts content from YAML frontmatter (removes metadata)
     - Displays with proper typography and formatting
     - Read-only view with scrollable content area
