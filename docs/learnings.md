@@ -15,9 +15,9 @@ Successfully enhanced the skills UI to display smaller cards with descriptions a
 - **Changes**:
   - Converted skills from full-width cards to compact grid layout (responsive: 1 col mobile, 2 tablet, 3 desktop)
   - Reduced card padding and font sizes for smaller footprint
-  - **Improved layout**: Show skill name as title, description below in smaller, lighter text
+  - **Simplified layout**: Show only skill name as title, description below in smaller text
+  - Removed content preview to focus on YAML frontmatter descriptions
   - Added hover effects and cursor pointer for interactivity
-  - Removed file path display from cards to save space
   - **Conditional description display**: Only show description when available
 
 ### 3. Skill Editor Modal
@@ -80,6 +80,7 @@ import '@uiw/react-md-editor/markdown-editor.css';
 ```typescript
 // Script with beautiful console spinners
 // Uses Groq OSS OpenAI 20B model for fast, high-quality descriptions
+// Generates concise descriptions limited to 8 words maximum
 
 const spinner = ora('🔍 Discovering skills...').start();
 // Shows spinner during skill discovery
@@ -116,3 +117,4 @@ const generateSpinner = ora(`Generating description for ${skillName}...`).start(
 - ✅ Skill description generation script with beautiful spinners
 - ✅ Groq OSS OpenAI 20B model integration working
 - ✅ Console spinners show during discovery and AI generation phases
+- ✅ Descriptions limited to 8 words maximum for concise UI
