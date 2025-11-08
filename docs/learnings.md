@@ -59,6 +59,15 @@ Successfully enhanced the skills UI to display smaller cards with descriptions a
   - Agent markdown rendered via same pipeline (remark-gfm, rehype-slug/autolink/highlight)
   - Shared helpers introduced for markdown viewer and file actions
 
+### 5. Hooks Table & Modal
+- **File**: `src/renderer/renderer.tsx`
+- **Changes**:
+  - Replaced hooks card list with shadcn Table (Event + Hook Count columns)
+  - Clickable rows open detailed modal showing hook configs rendered as markdown
+  - Markdown summary generated dynamically with tables of hook commands/metadata
+  - Modal shares markdown viewer helper (remark-gfm + rehype plugins) for consistent styling
+  - Displays total hook count per event; simple Close button (no file actions)
+
 ## Technical Implementation Details
 
 ### Frontmatter Parsing
