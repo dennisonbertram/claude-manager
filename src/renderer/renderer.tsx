@@ -518,21 +518,19 @@ const App = () => {
   };
 
   const renderMarkdownViewer = (content: string) => (
-    <div className="border rounded-md p-4 bg-background max-h-96 overflow-y-auto">
-      <div className="prose prose-sm max-w-none dark:prose-invert">
-        <ReactMarkdown
-          remarkPlugins={[remarkGfm]}
-          rehypePlugins={[
-            rehypeSlug,
-            [rehypeAutolinkHeadings, { behavior: 'wrap' }],
-            [rehypeHighlight, { detect: true, ignoreMissing: true }]
-          ]}
-          components={markdownComponents}
-        >
-          {content || '*No content available*'}
-        </ReactMarkdown>
-      </div>
-    </div>
+    <article className="prose prose-lg prose-slate dark:prose-invert mx-auto w-full max-w-3xl leading-relaxed">
+      <ReactMarkdown
+        remarkPlugins={[remarkGfm]}
+        rehypePlugins={[
+          rehypeSlug,
+          [rehypeAutolinkHeadings, { behavior: 'wrap' }],
+          [rehypeHighlight, { detect: true, ignoreMissing: true }]
+        ]}
+        components={markdownComponents}
+      >
+        {content || '*No content available*'}
+      </ReactMarkdown>
+    </article>
   );
 
   const parseFrontmatter = (content: string) => {
@@ -1154,7 +1152,7 @@ const App = () => {
               </h2>
               {renderFileActions(editingAgent.path)}
             </div>
-            <div className="flex-1 overflow-y-auto p-6 space-y-4">
+            <div className="flex-1 overflow-y-auto px-10 py-8">
               {renderMarkdownViewer(agentContent)}
             </div>
             <div className="flex-shrink-0 p-6 border-t flex justify-end">
@@ -1178,7 +1176,7 @@ const App = () => {
                 {getHookCount(editingHook.configs)} hooks configured
               </p>
             </div>
-            <div className="flex-1 overflow-y-auto p-6 space-y-4">
+            <div className="flex-1 overflow-y-auto px-10 py-8">
               {renderMarkdownViewer(hookContent)}
             </div>
             <div className="flex-shrink-0 p-6 border-t flex justify-end">
@@ -1242,7 +1240,7 @@ const App = () => {
               )}
               {renderFileActions(editingSkill.path)}
             </div>
-            <div className="flex-1 overflow-y-auto p-6 space-y-4">
+            <div className="flex-1 overflow-y-auto px-10 py-8">
               {renderMarkdownViewer(skillContent)}
             </div>
             <div className="flex-shrink-0 p-6 border-t flex justify-end">
