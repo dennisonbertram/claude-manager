@@ -321,6 +321,30 @@ const App = () => {
       ]
     : [];
 
+  const [editingSkill, setEditingSkill] = useState<any>(null);
+  const [skillEditorContent, setSkillEditorContent] = useState<string>('');
+
+  const handleSkillClick = (skill: any) => {
+    setEditingSkill(skill);
+    setSkillEditorContent(skill.content || '');
+  };
+
+  const handleSkillSave = async () => {
+    if (!editingSkill) return;
+
+    // TODO: Implement save functionality to write back to file
+    console.log('Saving skill:', editingSkill.name, skillEditorContent);
+
+    // For now, just close the editor
+    setEditingSkill(null);
+    setSkillEditorContent('');
+  };
+
+  const handleSkillCancel = () => {
+    setEditingSkill(null);
+    setSkillEditorContent('');
+  };
+
   const renderSkillsSection = () => {
     if (!discoveries) return null;
 
@@ -340,28 +364,28 @@ const App = () => {
               </CardContent>
             </Card>
           ) : (
-              <div className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {skills.map((skill: any, index: number) => (
-                  <Card key={skill.path ?? index}>
-                <CardHeader>
-                  <div className="flex justify-between items-center">
-                    <CardTitle className="capitalize">{skill.name ?? `Skill ${index + 1}`}</CardTitle>
-                        <Badge variant="outline">Skill</Badge>
+                  <Card
+                    key={skill.path ?? index}
+                    className="cursor-pointer hover:shadow-md transition-shadow"
+                    onClick={() => handleSkillClick(skill)}
+                  >
+                <CardHeader className="pb-2">
+                  <div className="flex justify-between items-start">
+                    <div className="flex-1 min-w-0">
+                      <CardTitle className="text-sm font-medium leading-tight">
+                        {skill.description ?? skill.name ?? `Skill ${index + 1}`}
+                      </CardTitle>
+                    </div>
+                        <Badge variant="outline" className="text-xs ml-2">Skill</Badge>
                       </div>
-                      {skill.path && (
-                    <p className="text-sm font-mono text-muted-foreground">{skill.path}</p>
-                      )}
                     </CardHeader>
-                    <CardContent>
-                  <div className="space-y-3">
-                      <p className="text-sm text-muted-foreground">
+                    <CardContent className="pt-0">
+                  <div className="space-y-2">
+                      <p className="text-xs text-muted-foreground line-clamp-2">
                         {getMarkdownPreview(skill.content)}
                       </p>
-                    {skill.content && (
-                      <ScrollArea className="h-32 border rounded p-3">
-                        <pre className="text-xs whitespace-pre-wrap">{skill.content}</pre>
-                      </ScrollArea>
-                    )}
                   </div>
                     </CardContent>
                   </Card>
@@ -886,6 +910,40 @@ const App = () => {
           </div>
         </div>
       </main>
+
+      {/* Skill Editor Modal */}
+      {editingSkill && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-background rounded-lg shadow-lg max-w-4xl w-full mx-4 max-h-[90vh] overflow-hidden">
+            <div className="p-6 border-b">
+              <h2 className="text-xl font-semibold">
+                Edit Skill: {editingSkill.description ?? editingSkill.name}
+              </h2>
+              {editingSkill.path && (
+                <p className="text-sm text-muted-foreground font-mono mt-1">
+                  {editingSkill.path}
+                </p>
+              )}
+            </div>
+            <div className="p-6">
+              <textarea
+                value={skillEditorContent}
+                onChange={(e) => setSkillEditorContent(e.target.value)}
+                className="w-full h-96 p-4 border rounded-md font-mono text-sm resize-none focus:outline-none focus:ring-2 focus:ring-primary"
+                placeholder="Enter skill content..."
+              />
+            </div>
+            <div className="p-6 border-t flex justify-end gap-3">
+              <Button variant="outline" onClick={handleSkillCancel}>
+                Cancel
+              </Button>
+              <Button onClick={handleSkillSave}>
+                Save Changes
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

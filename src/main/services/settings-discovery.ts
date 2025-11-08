@@ -121,6 +121,51 @@ const readDirectoryEntries = async (
   }
 };
 
+const parseSkillFrontmatter = (content: string): { description?: string; body: string } => {
+  const lines = content.split('\n');
+  if (lines.length < 2 || !lines[0].trim().startsWith('---')) {
+    return { body: content };
+  }
+
+  // Find the end of frontmatter
+  let frontmatterEnd = -1;
+  for (let i = 1; i < lines.length; i++) {
+    if (lines[i].trim() === '---') {
+      frontmatterEnd = i;
+      break;
+    }
+  }
+
+  if (frontmatterEnd === -1) {
+    return { body: content };
+  }
+
+  // Parse frontmatter
+  const frontmatterLines = lines.slice(1, frontmatterEnd);
+  const frontmatterText = frontmatterLines.join('\n');
+
+  let description: string | undefined;
+  try {
+    // Simple YAML parsing for description field
+    const descriptionMatch = frontmatterText.match(/^description:\s*(.+)$/m);
+    if (descriptionMatch) {
+      description = descriptionMatch[1].trim();
+      // Remove quotes if present
+      if ((description.startsWith('"') && description.endsWith('"')) ||
+          (description.startsWith("'") && description.endsWith("'"))) {
+        description = description.slice(1, -1);
+      }
+    }
+  } catch (error) {
+    // Ignore parsing errors
+  }
+
+  // Extract body (everything after frontmatter)
+  const body = lines.slice(frontmatterEnd + 1).join('\n').trim();
+
+  return { description, body };
+};
+
 const collectSkillEntries = async (
   baseDir: string,
   errors: string[]
@@ -132,10 +177,12 @@ const collectSkillEntries = async (
     const skillPath = path.join(baseDir, entry.name, 'SKILL.md');
     const content = await readTextFile(skillPath, errors, `skill ${entry.name}`);
     if (content !== null) {
+      const { description, body } = parseSkillFrontmatter(content);
       skills.push({
         name: entry.name,
         path: skillPath,
-        content
+        content: body,
+        description
       });
     }
   }
