@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
+import Editor from '@monaco-editor/react';
 import {
   Button,
   Card,
@@ -926,12 +927,27 @@ const App = () => {
               )}
             </div>
             <div className="p-6">
-              <textarea
-                value={skillEditorContent}
-                onChange={(e) => setSkillEditorContent(e.target.value)}
-                className="w-full h-96 p-4 border rounded-md font-mono text-sm resize-none focus:outline-none focus:ring-2 focus:ring-primary"
-                placeholder="Enter skill content..."
-              />
+              <div className="h-96 border rounded-md overflow-hidden">
+                <Editor
+                  height="100%"
+                  language="markdown"
+                  value={skillEditorContent}
+                  onChange={(value) => setSkillEditorContent(value || '')}
+                  theme="vs-light"
+                  options={{
+                    minimap: { enabled: false },
+                    fontSize: 14,
+                    lineNumbers: 'on',
+                    wordWrap: 'on',
+                    automaticLayout: true,
+                    scrollBeyondLastLine: false,
+                    padding: { top: 16, bottom: 16 },
+                    tabSize: 2,
+                    insertSpaces: true,
+                  }}
+                  loading={<div className="flex items-center justify-center h-full">Loading editor...</div>}
+                />
+              </div>
             </div>
             <div className="p-6 border-t flex justify-end gap-3">
               <Button variant="outline" onClick={handleSkillCancel}>
