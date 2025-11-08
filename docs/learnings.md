@@ -27,6 +27,10 @@ Successfully enhanced the skills UI to display smaller cards with descriptions a
   - Created modal overlay with backdrop for editing skill content
   - Added click handlers for opening editor, saving, and canceling
   - Modal includes skill name/description in header and file path
+  - **File action buttons** in header:
+    - "📁 Open in Finder" - Opens file location in file explorer
+    - "✏️ Open in Editor" - Opens file in default text editor (VS Code, etc.)
+    - Provides flexibility for different editing workflows
   - **Scrollable modal layout**:
     - Header fixed at top
     - Content area scrolls when content exceeds viewport
