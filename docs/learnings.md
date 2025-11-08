@@ -20,12 +20,13 @@ Successfully enhanced the skills UI to display smaller cards with descriptions a
   - **Line count calculation** excludes YAML frontmatter
   - **Improved readability** and consistent row heights
 
-### 3. Skill Editor Modal
+### 3. Skill Reading Modal
 - **File**: `src/renderer/renderer.tsx`
 - **Changes**:
-  - Added state management for editing skills (`editingSkill`, `skillEditorContent`)
-  - Created modal overlay with backdrop for editing skill content
-  - Added click handlers for opening editor, saving, and canceling
+  - **Simplified to read-only modal** - Removed inline editing functionality
+  - Added state management for viewing skills (`editingSkill`, `skillContent`)
+  - Created modal overlay with backdrop for viewing skill content
+  - Added click handlers for opening modal and closing
   - Modal includes skill name/description in header and file path
   - **File action buttons** in header:
     - "📁 Open in Finder" - Opens file location in file explorer
@@ -38,25 +39,13 @@ Successfully enhanced the skills UI to display smaller cards with descriptions a
   - **Scrollable modal layout**:
     - Header fixed at top
     - Content area scrolls when content exceeds viewport
-    - Footer with Save/Cancel buttons fixed at bottom
+    - Footer with Close button fixed at bottom
     - Proper flex layout prevents overflow issues
-  - **Shows complete SKILL.md file** including YAML frontmatter with title/description
-  - **Added frontmatter editing UI** with visual cards and tags:
-    - Parses YAML frontmatter into structured data
-    - Arrays (like `allowed-tools`) display as **interactive badge tags** with remove functionality
-    - Strings display in bordered boxes with input editing
-    - **Edit mode features**:
-      - Click tag × to remove array items
-      - Add new items via input field (Enter key or Add button)
-      - Real-time editing with immediate visual feedback
-    - Edit/Cancel toggle for metadata editing
-    - Generates proper YAML when saving
-  - **Integrated @uiw/react-md-editor** for rich markdown editing with:
-    - Live markdown preview
-    - Full markdown toolbar with formatting options
-    - Syntax highlighting
-    - Split view editing and preview
-    - Better Electron compatibility
+  - **Shows skill content as rendered markdown**:
+    - Uses `react-markdown` to render markdown content
+    - Extracts content from YAML frontmatter (removes metadata)
+    - Displays with proper typography and formatting
+    - Read-only view with scrollable content area
 
 ## Technical Implementation Details
 
