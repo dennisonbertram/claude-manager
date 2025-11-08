@@ -380,16 +380,14 @@ const App = () => {
     : [];
 
   const [editingSkill, setEditingSkill] = useState<any>(null);
-  const [skillEditorContent, setSkillEditorContent] = useState<string>('');
-  const [editingFrontmatter, setEditingFrontmatter] = useState<boolean>(false);
-  const [frontmatterData, setFrontmatterData] = useState<any>(null);
+  const [skillContent, setSkillContent] = useState<string>('');
   const [availableEditors, setAvailableEditors] = useState<Array<{name: string, path: string, icon?: string}>>([]);
   const [selectedEditor, setSelectedEditor] = useState<string>('default');
 
   const parseFrontmatter = (content: string) => {
     const lines = content.split('\n');
     if (lines.length < 2 || !lines[0].trim().startsWith('---')) {
-      return { frontmatter: {}, body: content };
+      return { body: content };
     }
 
     let frontmatterEnd = -1;
@@ -401,99 +399,25 @@ const App = () => {
     }
 
     if (frontmatterEnd === -1) {
-      return { frontmatter: {}, body: content };
+      return { body: content };
     }
 
-    const frontmatterLines = lines.slice(1, frontmatterEnd);
     const body = lines.slice(frontmatterEnd + 1).join('\n');
-
-    // Simple YAML parsing
-    const frontmatter: any = {};
-    frontmatterLines.forEach(line => {
-      const trimmed = line.trim();
-      if (trimmed && trimmed.includes(':')) {
-        const [key, ...valueParts] = trimmed.split(':');
-        const value = valueParts.join(':').trim();
-
-        // Handle arrays like [Read, Write, Bash]
-        if (value.startsWith('[') && value.endsWith(']')) {
-          try {
-            frontmatter[key.trim()] = JSON.parse(value);
-          } catch {
-            frontmatter[key.trim()] = value;
-          }
-        } else if (value.startsWith('"') && value.endsWith('"')) {
-          frontmatter[key.trim()] = value.slice(1, -1);
-        } else if (value.startsWith("'") && value.endsWith("'")) {
-          frontmatter[key.trim()] = value.slice(1, -1);
-        } else {
-          frontmatter[key.trim()] = value;
-        }
-      }
-    });
-
-    return { frontmatter, body };
-  };
-
-  const generateFrontmatter = (data: any) => {
-    const lines = ['---'];
-
-    Object.entries(data).forEach(([key, value]) => {
-      if (Array.isArray(value)) {
-        lines.push(`${key}: ${JSON.stringify(value)}`);
-      } else if (typeof value === 'string' && value.includes('\n')) {
-        lines.push(`${key}: "${value.replace(/"/g, '\\"')}"`);
-      } else if (typeof value === 'string') {
-        lines.push(`${key}: "${value}"`);
-      } else {
-        lines.push(`${key}: ${value}`);
-      }
-    });
-
-    lines.push('---');
-    return lines.join('\n');
+    return { body };
   };
 
   const handleSkillClick = (skill: any) => {
-    console.log('Skill clicked:', skill);
-    console.log('Skill fullContent:', skill.fullContent);
-    console.log('Skill content:', skill.content);
     setEditingSkill(skill);
 
     const content = skill.fullContent || skill.content || '';
-    console.log('Content to parse:', content);
-    const { frontmatter, body } = parseFrontmatter(content);
-    console.log('Parsed frontmatter:', frontmatter);
-    console.log('Parsed body:', body);
+    const { body } = parseFrontmatter(content);
 
-    setFrontmatterData(frontmatter);
-    setSkillEditorContent(body);
-    setEditingFrontmatter(false);
-  };
-
-  const handleSkillSave = async () => {
-    if (!editingSkill) return;
-
-    // Combine frontmatter and content
-    const newFrontmatter = generateFrontmatter(frontmatterData);
-    const fullContent = `${newFrontmatter}\n\n${skillEditorContent}`;
-
-    console.log('Saving skill:', editingSkill.name);
-    console.log('Full content:', fullContent);
-
-    // TODO: Implement actual file writing
-    // For now, just close the editor
-    setEditingSkill(null);
-    setSkillEditorContent('');
-    setFrontmatterData(null);
-    setEditingFrontmatter(false);
+    setSkillContent(body);
   };
 
   const handleSkillCancel = () => {
     setEditingSkill(null);
-    setSkillEditorContent('');
-    setFrontmatterData(null);
-    setEditingFrontmatter(false);
+    setSkillContent('');
   };
 
   const renderSkillsSection = () => {
@@ -1079,13 +1003,10 @@ const App = () => {
                   <button
                     className="text-xs text-blue-600 hover:text-blue-800 hover:underline font-mono cursor-pointer"
                     onClick={async () => {
-                      console.log('File path button clicked for:', editingSkill.path);
                       // Open file in Finder/Explorer
                       if (window.electronAPI?.openFileInFinder) {
-                        console.log('Calling openFileInFinder...');
                         try {
-                          const result = await window.electronAPI.openFileInFinder(editingSkill.path);
-                          console.log('Result:', result);
+                          await window.electronAPI.openFileInFinder(editingSkill.path);
                         } catch (error) {
                           console.error('Error calling openFileInFinder:', error);
                         }
@@ -1119,20 +1040,18 @@ const App = () => {
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={async () => {
-                        console.log('Open in editor clicked for:', editingSkill.path, 'with editor:', selectedEditor);
-                        if (window.electronAPI?.openFileInEditor) {
-                          try {
-                            const editorPath = selectedEditor === 'default' ? undefined : selectedEditor;
-                            const result = await window.electronAPI.openFileInEditor(editingSkill.path, editorPath);
-                            console.log('Result:', result);
-                          } catch (error) {
-                            console.error('Error opening file in editor:', error);
-                          }
-                        } else {
-                          console.error('openFileInEditor not available');
+                    onClick={async () => {
+                      if (window.electronAPI?.openFileInEditor) {
+                        try {
+                          const editorPath = selectedEditor === 'default' ? undefined : selectedEditor;
+                          await window.electronAPI.openFileInEditor(editingSkill.path, editorPath);
+                        } catch (error) {
+                          console.error('Error opening file in editor:', error);
                         }
-                      }}
+                      } else {
+                        console.error('openFileInEditor not available');
+                      }
+                    }}
                     >
                       Open
                     </Button>
@@ -1141,143 +1060,19 @@ const App = () => {
               </div>
             </div>
             <div className="flex-1 overflow-y-auto p-6 space-y-4">
-              {/* Frontmatter Display/Edit */}
-              <div className="border rounded-lg p-4 bg-muted/20">
-                <div className="flex items-center justify-between mb-3">
-                  <h3 className="text-sm font-medium">Skill Metadata</h3>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setEditingFrontmatter(!editingFrontmatter)}
-                  >
-                    {editingFrontmatter ? 'Cancel' : 'Edit Metadata'}
-                  </Button>
+
+              {/* Markdown Content */}
+              <div className="border rounded-md p-4 bg-background max-h-96 overflow-y-auto">
+                <div className="prose prose-sm max-w-none dark:prose-invert">
+                  <ReactMarkdown>
+                    {skillContent || '*No content available*'}
+                  </ReactMarkdown>
                 </div>
-
-                {editingFrontmatter ? (
-                  <div className="space-y-3">
-                    {console.log('Rendering edit mode, frontmatterData:', frontmatterData)}
-                    {frontmatterData && Object.entries(frontmatterData).map(([key, value]) => {
-                      console.log(`Rendering field ${key}:`, value, 'isArray:', Array.isArray(value));
-                      return (
-                      <div key={key} className="flex flex-col space-y-1">
-                        <label className="text-xs font-medium text-muted-foreground capitalize">
-                          {key.replace(/([A-Z])/g, ' $1').toLowerCase()}
-                        </label>
-                        {Array.isArray(value) ? (
-                          <div className="space-y-2">
-                            <div className="flex flex-wrap gap-1">
-                              {value.map((item: string, index: number) => (
-                                <Badge key={index} variant="secondary" className="text-xs px-2 py-1 cursor-pointer hover:bg-destructive hover:text-destructive-foreground"
-                                       onClick={() => {
-                                         const newData = { ...frontmatterData };
-                                         newData[key] = value.filter((_, i) => i !== index);
-                                         setFrontmatterData(newData);
-                                       }}>
-                                  {item} ×
-                                </Badge>
-                              ))}
-                            </div>
-                            <div className="flex gap-2">
-                              <input
-                                type="text"
-                                placeholder={`Add ${key.replace(/([A-Z])/g, ' $1').toLowerCase().replace(/s$/, '').trim()}...`}
-                                className="px-2 py-1 text-sm border rounded flex-1"
-                                onKeyDown={(e) => {
-                                  if (e.key === 'Enter' && e.currentTarget.value.trim()) {
-                                    const newData = { ...frontmatterData };
-                                    newData[key] = [...value, e.currentTarget.value.trim()];
-                                    setFrontmatterData(newData);
-                                    e.currentTarget.value = '';
-                                  }
-                                }}
-                              />
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={(e) => {
-                                  const input = e.currentTarget.previousElementSibling as HTMLInputElement;
-                                  if (input && input.value.trim()) {
-                                    const newData = { ...frontmatterData };
-                                    newData[key] = [...value, input.value.trim()];
-                                    setFrontmatterData(newData);
-                                    input.value = '';
-                                  }
-                                }}
-                              >
-                                Add
-                              </Button>
-                            </div>
-                          </div>
-                        ) : (
-                          <input
-                            type="text"
-                            value={String(value)}
-                            onChange={(e) => {
-                              const newData = { ...frontmatterData };
-                              newData[key] = e.target.value;
-                              setFrontmatterData(newData);
-                            }}
-                            className="px-2 py-1 text-sm border rounded w-full"
-                          />
-                        )}
-                      </div>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {console.log('Rendering read mode, frontmatterData:', frontmatterData)}
-                    {frontmatterData && Object.entries(frontmatterData).map(([key, value]) => {
-                      console.log(`Rendering read field ${key}:`, value, 'isArray:', Array.isArray(value));
-                      return (
-                      <div key={key} className="space-y-2">
-                        <div className="text-xs font-medium text-muted-foreground capitalize">
-                          {key.replace(/([A-Z])/g, ' $1').toLowerCase()}
-                        </div>
-                        {Array.isArray(value) ? (
-                          <div className="flex flex-wrap gap-1">
-                            {value.map((item: string, index: number) => (
-                              <Badge key={index} variant="secondary" className="text-xs">
-                                {item}
-                              </Badge>
-                            ))}
-                          </div>
-                        ) : (
-                          <div className="text-sm p-2 bg-background rounded border">
-                            {String(value)}
-                          </div>
-                        )}
-                      </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-
-              {/* Markdown Editor */}
-              <div className="h-96 border rounded-md overflow-hidden">
-                <MDEditor
-                  value={skillEditorContent}
-                  onChange={(value) => {
-                    setSkillEditorContent(value || '');
-                  }}
-                  height={384}
-                  preview="edit"
-                  hideToolbar={false}
-                  visibleDragBar={false}
-                  textareaProps={{
-                    placeholder: 'Enter skill content in markdown...'
-                  }}
-                />
               </div>
             </div>
-            <div className="flex-shrink-0 p-6 border-t flex justify-end gap-3">
+            <div className="flex-shrink-0 p-6 border-t flex justify-end">
               <Button variant="outline" onClick={handleSkillCancel}>
-                Cancel
-              </Button>
-              <Button onClick={handleSkillSave}>
-                Save Changes
+                Close
               </Button>
             </div>
           </div>
