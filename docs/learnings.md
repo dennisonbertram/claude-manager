@@ -27,6 +27,7 @@ Successfully enhanced the skills UI to display smaller cards with descriptions a
   - Created modal overlay with backdrop for editing skill content
   - Added click handlers for opening editor, saving, and canceling
   - Modal includes skill name/description in header and file path
+  - **Shows complete SKILL.md file** including YAML frontmatter with title/description
   - **Integrated @uiw/react-md-editor** for rich markdown editing with:
     - Live markdown preview
     - Full markdown toolbar with formatting options
