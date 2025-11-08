@@ -92,7 +92,7 @@ const collectSkillEntries = async (baseDir: string): Promise<ContentEntry[]> => 
 };
 
 const generateSkillDescription = async (skillName: string, content: string): Promise<string> => {
-  const prompt = `Given this skill content, create a single short sentence description (at most 8 words) that explains what this skill does and when to use it:
+  const prompt = `Given this skill content, create a single short sentence description (at most 5 words) that explains what this skill does and when to use it:
 
 Skill Name: ${skillName}
 
@@ -123,11 +123,11 @@ Description:`;
       description = description.slice(1, -1);
     }
 
-    // Ensure it's a single sentence and at most 8 words
+    // Ensure it's a single sentence and at most 5 words
     description = description.split('.')[0] + '.';
     const words = description.split(' ').filter(w => w.length > 0);
-    if (words.length > 8) {
-      description = words.slice(0, 8).join(' ') + '.';
+    if (words.length > 5) {
+      description = words.slice(0, 5).join(' ') + '.';
     }
 
     return description;
