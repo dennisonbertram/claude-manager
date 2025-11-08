@@ -92,4 +92,24 @@ ipcMain.handle('file:open-in-finder', async (_event, payload: { filePath: string
   }
 });
 
+ipcMain.handle('file:open-in-editor', async (_event, payload: { filePath: string }) => {
+  console.log('Handling file:open-in-editor with payload:', payload);
+  try {
+    const { filePath } = payload;
+    const fullPath = path.resolve(filePath);
+    console.log('Resolved path:', fullPath);
+
+    // Open the file in the default application (usually a text editor)
+    await shell.openPath(fullPath);
+    console.log('Successfully opened file in editor');
+    return { success: true };
+  } catch (error: any) {
+    console.error('Error opening file in editor:', error);
+    return {
+      success: false,
+      error: error?.message ?? String(error)
+    };
+  }
+});
+
 

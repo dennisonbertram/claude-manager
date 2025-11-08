@@ -29,6 +29,7 @@ type ElectronAPI = {
   getSettingsPath?: (scope: string, projectPath?: string) => Promise<any>;
   validateOperation?: (operation: any) => Promise<any>;
   openFileInFinder?: (filePath: string) => Promise<any>;
+  openFileInEditor?: (filePath: string) => Promise<any>;
   onSettingsFileChanged?: (
     callback: (event: any, data: any) => void
   ) => (() => void) | void;
@@ -1033,28 +1034,53 @@ const App = () => {
                   {editingSkill.description}
                 </p>
               )}
-              {editingSkill.path && (
-                <button
-                  className="text-xs text-blue-600 hover:text-blue-800 hover:underline font-mono mt-2 cursor-pointer"
-                  onClick={async () => {
-                    console.log('File path button clicked for:', editingSkill.path);
-                    // Open file in Finder/Explorer
-                    if (window.electronAPI?.openFileInFinder) {
-                      console.log('Calling openFileInFinder...');
-                      try {
-                        const result = await window.electronAPI.openFileInFinder(editingSkill.path);
-                        console.log('Result:', result);
-                      } catch (error) {
-                        console.error('Error calling openFileInFinder:', error);
+              <div className="flex items-center gap-4 mt-3">
+                {editingSkill.path && (
+                  <button
+                    className="text-xs text-blue-600 hover:text-blue-800 hover:underline font-mono cursor-pointer"
+                    onClick={async () => {
+                      console.log('File path button clicked for:', editingSkill.path);
+                      // Open file in Finder/Explorer
+                      if (window.electronAPI?.openFileInFinder) {
+                        console.log('Calling openFileInFinder...');
+                        try {
+                          const result = await window.electronAPI.openFileInFinder(editingSkill.path);
+                          console.log('Result:', result);
+                        } catch (error) {
+                          console.error('Error calling openFileInFinder:', error);
+                        }
+                      } else {
+                        console.error('openFileInFinder not available');
                       }
-                    } else {
-                      console.error('openFileInFinder not available');
-                    }
-                  }}
-                >
-                  📁 {editingSkill.path}
-                </button>
-              )}
+                    }}
+                  >
+                    📁 Open in Finder
+                  </button>
+                )}
+
+                {editingSkill.path && (
+                  <button
+                    className="text-xs text-green-600 hover:text-green-800 hover:underline font-mono cursor-pointer"
+                    onClick={async () => {
+                      console.log('Open in editor clicked for:', editingSkill.path);
+                      // Open file in default text editor
+                      if (window.electronAPI?.openFileInEditor) {
+                        console.log('Opening file in default editor...');
+                        try {
+                          const result = await window.electronAPI.openFileInEditor(editingSkill.path);
+                          console.log('Result:', result);
+                        } catch (error) {
+                          console.error('Error opening file in editor:', error);
+                        }
+                      } else {
+                        console.error('openFileInEditor not available');
+                      }
+                    }}
+                  >
+                    ✏️ Open in Editor
+                  </button>
+                )}
+              </div>
             </div>
             <div className="flex-1 overflow-y-auto p-6 space-y-4">
               {/* Frontmatter Display/Edit */}
