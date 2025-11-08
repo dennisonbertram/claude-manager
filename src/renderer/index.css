@@ -4,51 +4,48 @@
 
 @layer base {
   :root {
-    font-family: "Söhne", "Inter", "Helvetica Neue", Arial, sans-serif;
-    --background: 34 32% 95%;
-    --foreground: 258 24% 16%;
+    --background: 0 0% 100%;
+    --foreground: 0 0% 3.9%;
     --card: 0 0% 100%;
-    --card-foreground: 258 24% 16%;
+    --card-foreground: 0 0% 3.9%;
     --popover: 0 0% 100%;
-    --popover-foreground: 258 24% 16%;
-    --primary: 262 70% 57%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 34 28% 88%;
-    --secondary-foreground: 258 20% 25%;
-    --muted: 34 24% 90%;
-    --muted-foreground: 257 17% 38%;
-    --accent: 36 70% 84%;
-    --accent-foreground: 258 24% 16%;
-    --destructive: 0 72% 54%;
-    --destructive-foreground: 0 0% 100%;
-    --border: 34 24% 85%;
-    --input: 34 24% 85%;
-    --ring: 262 70% 57%;
-    --radius: 0.75rem;
+    --popover-foreground: 0 0% 3.9%;
+    --primary: 0 0% 9%;
+    --primary-foreground: 0 0% 98%;
+    --secondary: 0 0% 96.1%;
+    --secondary-foreground: 0 0% 9%;
+    --muted: 0 0% 96.1%;
+    --muted-foreground: 0 0% 45.1%;
+    --accent: 0 0% 96.1%;
+    --accent-foreground: 0 0% 9%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 0 0% 89.8%;
+    --input: 0 0% 89.8%;
+    --ring: 0 0% 3.9%;
+    --radius: 0.5rem;
   }
 
   .dark {
-    font-family: "Söhne", "Inter", "Helvetica Neue", Arial, sans-serif;
-    --background: 258 40% 9%;
-    --foreground: 32 30% 96%;
-    --card: 258 36% 12%;
-    --card-foreground: 32 30% 96%;
-    --popover: 258 36% 12%;
-    --popover-foreground: 32 30% 96%;
-    --primary: 262 75% 66%;
-    --primary-foreground: 258 40% 10%;
-    --secondary: 258 32% 20%;
-    --secondary-foreground: 32 30% 92%;
-    --muted: 258 28% 22%;
-    --muted-foreground: 32 24% 76%;
-    --accent: 35 70% 40%;
-    --accent-foreground: 32 30% 96%;
-    --destructive: 0 70% 48%;
-    --destructive-foreground: 32 30% 96%;
-    --border: 258 32% 26%;
-    --input: 258 32% 26%;
-    --ring: 262 75% 66%;
-    --radius: 0.75rem;
+    --background: 0 0% 3.9%;
+    --foreground: 0 0% 98%;
+    --card: 0 0% 3.9%;
+    --card-foreground: 0 0% 98%;
+    --popover: 0 0% 3.9%;
+    --popover-foreground: 0 0% 98%;
+    --primary: 0 0% 98%;
+    --primary-foreground: 0 0% 9%;
+    --secondary: 0 0% 14.9%;
+    --secondary-foreground: 0 0% 98%;
+    --muted: 0 0% 14.9%;
+    --muted-foreground: 0 0% 63.9%;
+    --accent: 0 0% 14.9%;
+    --accent-foreground: 0 0% 98%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 0 0% 14.9%;
+    --input: 0 0% 14.9%;
+    --ring: 0 0% 83.1%;
   }
 }
 
@@ -58,5 +55,68 @@
   }
   body {
     @apply bg-background text-foreground font-sans antialiased;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
+}
+
+@layer components {
+  .animate-fade-in {
+    animation: fadeIn 0.5s ease-in-out;
+  }
+
+  .animate-slide-up {
+    animation: slideUp 0.3s ease-out;
+  }
+
+  .animate-pulse-subtle {
+    animation: pulseSubtle 2s ease-in-out infinite;
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pulseSubtle {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.8;
+  }
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: hsl(var(--muted));
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: hsl(var(--muted-foreground) / 0.3);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--muted-foreground) / 0.5);
 }

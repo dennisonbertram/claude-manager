@@ -32,8 +32,7 @@ declare global {
   }
 }
 
-type UserSection = 'general' | 'skills' | 'agents' | 'hooks' | 'instructions';
-type MainSection = 'overview' | 'user' | 'projects' | 'hierarchy';
+type MainSection = 'overview' | 'projects' | 'hierarchy' | 'skills' | 'agents' | 'hooks' | 'instructions' | 'mcp';
 
 const App = () => {
   const [discoveries, setDiscoveries] = useState<any>(null);
@@ -41,14 +40,19 @@ const App = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [lastFileChange, setLastFileChange] = useState<any>(null);
-  const [selectedUserSection, setSelectedUserSection] =
-    useState<UserSection>('general');
   const [selectedSection, setSelectedSection] =
     useState<MainSection>('overview');
 
   useEffect(() => {
     const api = window.electronAPI;
-    if (!api?.onSettingsFileChanged) return;
+    if (!api?.onSettingsFileChanged) {
+      // Only show error if we're actually in Electron but the API is missing
+      const isElectron = typeof window !== 'undefined' && window.electronAPI;
+      if (isElectron) {
+        setError('Electron APIs are not properly initialized.');
+      }
+      return;
+    }
 
     const unsubscribe =
       api.onSettingsFileChanged((_event: any, data: any) => {
@@ -68,8 +72,13 @@ const App = () => {
     setLoading(true);
     setError(null);
     const api = window.electronAPI;
-    if (!api?.discoverSettings) {
-      setError('Electron APIs are not available in the renderer process.');
+
+    // Check if we're running in Electron context
+    const isElectron = typeof window !== 'undefined' && window.electronAPI;
+
+    if (!isElectron || !api?.discoverSettings) {
+      const context = isElectron ? 'Electron renderer process' : 'web browser';
+      setError(`Electron APIs are not available in this ${context}. Please run the application using Electron.`);
       setLoading(false);
       return;
     }
@@ -96,9 +105,15 @@ const App = () => {
     }
   };
 
+  // Automatically discover settings on app load if we're in Electron context
+  useEffect(() => {
+    if (window.electronAPI && !discoveries && !loading) {
+      handleDiscoverSettings();
+    }
+  }, []);
+
   useEffect(() => {
     if (discoveries) {
-      setSelectedUserSection('general');
       setSelectedSection('overview');
     }
   }, [discoveries]);
@@ -123,34 +138,30 @@ const App = () => {
 
   const SettingsFileCard = ({ title, data, path, scope }: { title: string; data: any; path?: string; scope?: string }) => (
     <Card>
-      <CardHeader className="pb-3">
+      <CardHeader>
         <div className="flex items-center justify-between">
-          <CardTitle className="text-lg">{title}</CardTitle>
-          {scope && <Badge variant={getScopeBadgeVariant(scope)}>{scope}</Badge>}
+          <CardTitle>{title}</CardTitle>
+          {scope && <Badge variant="outline">{scope}</Badge>}
         </div>
         {path && (
-          <div className="text-sm text-muted-foreground font-mono">
-            {path}
-          </div>
+          <p className="text-sm text-muted-foreground font-mono">{path}</p>
         )}
       </CardHeader>
       <CardContent>
         {data ? (
-          <div className="space-y-2">
-            <div className="text-sm">
-              <span className="font-medium">Size:</span> {formatFileSize(JSON.stringify(data, null, 2))}
-            </div>
-            <div className="text-sm">
-              <span className="font-medium">Keys:</span> {Object.keys(data).length}
+          <div className="space-y-3">
+            <div className="flex gap-4 text-sm">
+              <div>Size: {formatFileSize(JSON.stringify(data, null, 2))}</div>
+              <div>Keys: {Object.keys(data).length}</div>
             </div>
             <ScrollArea className="h-32 w-full border rounded p-2">
-              <pre className="text-xs text-muted-foreground">
+              <pre className="text-xs">
                 {JSON.stringify(data, null, 2)}
               </pre>
             </ScrollArea>
           </div>
         ) : (
-          <div className="text-muted-foreground italic">No settings found</div>
+          <p className="text-sm text-muted-foreground">No settings found</p>
         )}
       </CardContent>
     </Card>
@@ -169,48 +180,48 @@ const App = () => {
 
   const ProjectCard = ({ project }: { project: any }) => (
     <Card>
-      <CardHeader className="pb-3">
-        <CardTitle className="text-lg font-mono text-sm">{project.path}</CardTitle>
+      <CardHeader>
+        <CardTitle className="font-mono text-sm">{project.path}</CardTitle>
       </CardHeader>
       <CardContent>
         <div className="grid grid-cols-2 gap-4 text-sm">
           <div>
-            <div className="font-medium mb-2">Settings Files</div>
+            <h4 className="font-medium mb-2">Settings Files</h4>
             <div className="space-y-1">
               <div className="flex justify-between">
                 <span>settings.json:</span>
-                <Badge variant={project.settings ? 'success' : 'secondary'} className="text-xs">
+                <Badge variant={project.settings ? 'default' : 'secondary'}>
                   {project.settings ? 'Found' : 'Missing'}
                 </Badge>
               </div>
               <div className="flex justify-between">
                 <span>settings.local.json:</span>
-                <Badge variant={project.settingsLocal ? 'success' : 'secondary'} className="text-xs">
+                <Badge variant={project.settingsLocal ? 'default' : 'secondary'}>
                   {project.settingsLocal ? 'Found' : 'Missing'}
                 </Badge>
               </div>
               <div className="flex justify-between">
                 <span>CLAUDE.md:</span>
-                <Badge variant={project.memory ? 'success' : 'secondary'} className="text-xs">
+                <Badge variant={project.memory ? 'default' : 'secondary'}>
                   {project.memory ? 'Found' : 'Missing'}
                 </Badge>
               </div>
             </div>
           </div>
           <div>
-            <div className="font-medium mb-2">Extensions</div>
+            <h4 className="font-medium mb-2">Extensions</h4>
             <div className="space-y-1">
               <div className="flex justify-between">
                 <span>Skills:</span>
-                <Badge variant="outline" className="text-xs">{project.skills.length}</Badge>
+                <Badge variant="outline">{project.skills.length}</Badge>
               </div>
               <div className="flex justify-between">
                 <span>Agents:</span>
-                <Badge variant="outline" className="text-xs">{project.agents.length}</Badge>
+                <Badge variant="outline">{project.agents.length}</Badge>
               </div>
               <div className="flex justify-between">
                 <span>Commands:</span>
-                <Badge variant="outline" className="text-xs">{project.commands.length}</Badge>
+                <Badge variant="outline">{project.commands.length}</Badge>
               </div>
             </div>
           </div>
@@ -218,11 +229,11 @@ const App = () => {
         {project.parentProjects.length > 0 && (
           <>
             <Separator className="my-4" />
-            <div className="text-sm">
-              <span className="font-medium">Parent Projects:</span>
-              <div className="mt-1 space-y-1">
+            <div>
+              <h4 className="font-medium mb-2">Parent Projects</h4>
+              <div className="space-y-1">
                 {project.parentProjects.map((parent: string, idx: number) => (
-                  <div key={idx} className="font-mono text-xs text-muted-foreground">
+                  <div key={idx} className="font-mono text-sm text-muted-foreground">
                     {parent}
                   </div>
                 ))}
@@ -234,375 +245,6 @@ const App = () => {
     </Card>
   );
 
-  const renderUserSection = (section: UserSection) => {
-    if (!discoveries) return null;
-
-    const user = discoveries.user ?? {};
-    const userSettings = user.settings ?? null;
-    const userCommands: any[] = user.commands ?? [];
-    const hooksConfig: Record<string, any[]> = (userSettings?.hooks ?? {}) as Record<
-      string,
-      any[]
-    >;
-    const hookEntries = Object.entries(hooksConfig);
-
-    if (section === 'general') {
-      const topLevelKeys = userSettings ? Object.keys(userSettings) : [];
-      const skillsCount = user.skills?.length ?? 0;
-      const agentsCount = user.agents?.length ?? 0;
-      const hooksCount = hookEntries.length;
-      const commandsCount = userCommands.length;
-      const mcpCount = userSettings?.mcpServers
-        ? Object.keys(userSettings.mcpServers).length
-        : 0;
-
-      return (
-        <div className="space-y-6">
-          <div>
-            <h3 className="text-xl font-semibold">User Settings Overview</h3>
-            <p className="text-sm text-muted-foreground">
-              Review the core configuration discovered in <code className="font-mono text-xs">~/.claude/</code>.
-            </p>
-          </div>
-
-          <div className="grid gap-4 md:grid-cols-2">
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base">Configuration Summary</CardTitle>
-                <CardDescription>High-level metrics for the user scope.</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <dl className="space-y-3 text-sm">
-                  <div className="flex items-center justify-between">
-                    <dt className="text-muted-foreground">Top-level keys</dt>
-                    <dd className="font-medium">{topLevelKeys.length}</dd>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <dt className="text-muted-foreground">Skills</dt>
-                    <dd className="font-medium">{skillsCount}</dd>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <dt className="text-muted-foreground">Agents</dt>
-                    <dd className="font-medium">{agentsCount}</dd>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <dt className="text-muted-foreground">Hooks configured</dt>
-                    <dd className="font-medium">{hooksCount}</dd>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <dt className="text-muted-foreground">Commands</dt>
-                    <dd className="font-medium">{commandsCount}</dd>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <dt className="text-muted-foreground">MCP servers</dt>
-                    <dd className="font-medium">{mcpCount}</dd>
-                  </div>
-                </dl>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base">File Locations</CardTitle>
-                <CardDescription>Quick links to the underlying files.</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <dl className="space-y-3 text-xs font-mono">
-                  <div>
-                    <dt className="text-muted-foreground uppercase tracking-wide">settings.json</dt>
-                    <dd>{user.settingsPath ?? '~/.claude/settings.json'}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-muted-foreground uppercase tracking-wide">CLAUDE.md</dt>
-                    <dd>{user.memoryPath ?? '~/.claude/CLAUDE.md'}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-muted-foreground uppercase tracking-wide">Skills</dt>
-                    <dd>~/.claude/skills/</dd>
-                  </div>
-                  <div>
-                    <dt className="text-muted-foreground uppercase tracking-wide">Agents</dt>
-                    <dd>~/.claude/agents/</dd>
-                  </div>
-                  <div>
-                    <dt className="text-muted-foreground uppercase tracking-wide">Commands</dt>
-                    <dd>~/.claude/commands/</dd>
-                  </div>
-                </dl>
-              </CardContent>
-            </Card>
-          </div>
-
-          <SettingsFileCard
-            title="User settings.json"
-            data={userSettings}
-            path={user.settingsPath ?? '~/.claude/settings.json'}
-            scope="user"
-          />
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Slash Commands</CardTitle>
-              <CardDescription>Custom command definitions discovered in <code className="font-mono text-xs">~/.claude/commands/</code>.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              {commandsCount === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                  No custom commands were found in the user scope.
-                </p>
-              ) : (
-                <ScrollArea className="max-h-60">
-                  <div className="space-y-3 pr-2">
-                    {userCommands.map((command: any, index: number) => (
-                      <div key={command.path ?? index} className="rounded-md border p-3">
-                        <div className="flex items-center justify-between">
-                          <span className="font-medium text-sm">{command.name ?? `Command ${index + 1}`}</span>
-                          <Badge variant="outline">Command</Badge>
-                        </div>
-                        {command.path && (
-                          <div className="mt-1 text-xs font-mono text-muted-foreground">
-                            {command.path}
-                          </div>
-                        )}
-                        {command.content && (
-                          <p className="mt-2 text-xs text-muted-foreground">
-                            {getMarkdownPreview(command.content)}
-                          </p>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </ScrollArea>
-              )}
-            </CardContent>
-          </Card>
-        </div>
-      );
-    }
-
-    if (section === 'skills') {
-      const skills = user.skills ?? [];
-
-      return (
-        <div className="space-y-4">
-          <div>
-            <h3 className="text-xl font-semibold">User Skills</h3>
-            <p className="text-sm text-muted-foreground">
-              These skills auto-activate across all projects when their descriptions match the task at hand.
-            </p>
-          </div>
-
-          {skills.length === 0 ? (
-            <Card>
-              <CardContent className="py-8">
-                <p className="text-sm text-muted-foreground text-center">
-                  No user-level skills were discovered in <code className="font-mono text-xs">~/.claude/skills/</code>.
-                </p>
-              </CardContent>
-            </Card>
-          ) : (
-            <ScrollArea className="h-[520px] pr-4">
-              <div className="space-y-4">
-                {skills.map((skill: any, index: number) => (
-                  <Card key={skill.path ?? index}>
-                    <CardHeader className="pb-2">
-                      <div className="flex items-center justify-between">
-                        <CardTitle className="text-base capitalize">{skill.name ?? `Skill ${index + 1}`}</CardTitle>
-                        <Badge variant="outline">Skill</Badge>
-                      </div>
-                      {skill.path && (
-                        <CardDescription className="text-xs font-mono truncate">
-                          {skill.path}
-                        </CardDescription>
-                      )}
-                    </CardHeader>
-                    <CardContent>
-                      <p className="text-sm text-muted-foreground">
-                        {getMarkdownPreview(skill.content)}
-                      </p>
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-            </ScrollArea>
-          )}
-        </div>
-      );
-    }
-
-    if (section === 'agents') {
-      const agents = user.agents ?? [];
-
-      return (
-        <div className="space-y-4">
-          <div>
-            <h3 className="text-xl font-semibold">Subagents</h3>
-            <p className="text-sm text-muted-foreground">
-              Specialized assistants stored in <code className="font-mono text-xs">~/.claude/agents/</code>.
-            </p>
-          </div>
-
-          {agents.length === 0 ? (
-            <Card>
-              <CardContent className="py-8">
-                <p className="text-sm text-muted-foreground text-center">
-                  No user-level agents were discovered.
-                </p>
-              </CardContent>
-            </Card>
-          ) : (
-            <ScrollArea className="h-[520px] pr-4">
-              <div className="space-y-4">
-                {agents.map((agent: any, index: number) => (
-                  <Card key={agent.path ?? index}>
-                    <CardHeader className="pb-2">
-                      <div className="flex items-center justify-between">
-                        <CardTitle className="text-base capitalize">{agent.name ?? `Agent ${index + 1}`}</CardTitle>
-                        <Badge variant="outline">Agent</Badge>
-                      </div>
-                      {agent.path && (
-                        <CardDescription className="text-xs font-mono truncate">
-                          {agent.path}
-                        </CardDescription>
-                      )}
-                    </CardHeader>
-                    <CardContent>
-                      <p className="text-sm text-muted-foreground">
-                        {getMarkdownPreview(agent.content)}
-                      </p>
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-            </ScrollArea>
-          )}
-        </div>
-      );
-    }
-
-    if (section === 'hooks') {
-      return (
-        <div className="space-y-4">
-          <div>
-            <h3 className="text-xl font-semibold">Hooks</h3>
-            <p className="text-sm text-muted-foreground">
-              Lifecycle automations defined under <code className="font-mono text-xs">hooks</code> in <code className="font-mono text-xs">settings.json</code>.
-            </p>
-          </div>
-
-          {hookEntries.length === 0 ? (
-            <Card>
-              <CardContent className="py-8">
-                <p className="text-sm text-muted-foreground text-center">
-                  No hooks were configured in the user settings.
-                </p>
-              </CardContent>
-            </Card>
-          ) : (
-            <div className="space-y-4">
-              {hookEntries.map(([eventName, configs]: [string, any[]]) => (
-                <Card key={eventName}>
-                  <CardHeader className="pb-3">
-                    <div className="flex items-center justify-between">
-                      <CardTitle className="text-base">{eventName}</CardTitle>
-                      <Badge variant="outline">{configs?.length ?? 0} rule(s)</Badge>
-                    </div>
-                    <CardDescription>
-                      Triggered when the <span className="font-mono text-xs">{eventName}</span> event fires.
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent className="space-y-3">
-                    {(configs ?? []).map((config: any, idx: number) => (
-                      <div key={idx} className="space-y-2 rounded-md border p-3">
-                        {config.matcher && (
-                          <div className="text-xs text-muted-foreground">
-                            Matcher: <span className="font-mono">{config.matcher}</span>
-                          </div>
-                        )}
-                        <div className="space-y-2">
-                          {(config.hooks ?? []).map((hook: any, hookIdx: number) => (
-                            <div key={hookIdx} className="rounded-md bg-muted/40 p-3 text-sm">
-                              <div className="flex items-center justify-between">
-                                <span className="font-medium">
-                                  {hook.type ? hook.type.toUpperCase() : 'COMMAND'}
-                                </span>
-                                {hook.timeout && (
-                                  <Badge variant="outline">{hook.timeout}s</Badge>
-                                )}
-                              </div>
-                              {hook.command && (
-                                <div className="mt-2 text-xs font-mono text-muted-foreground">
-                                  {hook.command}
-                                </div>
-                              )}
-                              {hook.prompt && (
-                                <p className="mt-2 text-xs text-muted-foreground whitespace-pre-wrap">
-                                  {hook.prompt}
-                                </p>
-                              )}
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    ))}
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          )}
-        </div>
-      );
-    }
-
-    if (section === 'instructions') {
-      const memory = user.memory ?? '';
-      const lineCount = memory
-        ? memory.split('\n').filter((line: string) => line.trim().length > 0).length
-        : 0;
-
-      return (
-        <div className="space-y-4">
-          <div>
-            <h3 className="text-xl font-semibold">Global Instructions</h3>
-            <p className="text-sm text-muted-foreground">
-              These instructions load into every new Claude session as part of the system prompt.
-            </p>
-          </div>
-
-          {memory ? (
-            <Card>
-              <CardHeader className="pb-3">
-                <div className="flex items-center justify-between">
-                  <CardTitle className="text-base">CLAUDE.md</CardTitle>
-                  <Badge variant="outline">{lineCount} line(s)</Badge>
-                </div>
-                <CardDescription className="text-xs font-mono">
-                  {user.memoryPath ?? '~/.claude/CLAUDE.md'}
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <ScrollArea className="h-[440px] pr-4">
-                  <pre className="whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">
-                    {memory}
-                  </pre>
-                </ScrollArea>
-              </CardContent>
-            </Card>
-          ) : (
-            <Card>
-              <CardContent className="py-8">
-                <p className="text-sm text-muted-foreground text-center">
-                  No CLAUDE.md instructions were found for the user scope.
-                </p>
-              </CardContent>
-            </Card>
-          )}
-        </div>
-      );
-    }
-
-    return null;
-  };
 
   const userSkillsCount = discoveries?.user?.skills?.length ?? 0;
   const userAgentsCount = discoveries?.user?.agents?.length ?? 0;
@@ -612,49 +254,13 @@ const App = () => {
   const instructionLineCount = discoveries?.user?.memory
     ? discoveries.user.memory.split('\n').filter((line: string) => line.trim().length > 0).length
     : 0;
+  const mcpCount = discoveries?.user?.settings?.mcpServers
+    ? Object.keys(discoveries.user.settings.mcpServers).length
+    : 0;
   const generalKeyCount = discoveries?.user?.settings
     ? Object.keys(discoveries.user.settings).length
     : 0;
 
-  const userNavigation: Array<{
-    id: UserSection;
-    label: string;
-    description: string;
-    badge?: string;
-  }> = discoveries
-    ? [
-        {
-          id: 'general',
-          label: 'General',
-          description: 'Configuration summary & file locations',
-          badge: generalKeyCount ? String(generalKeyCount) : undefined
-        },
-        {
-          id: 'skills',
-          label: 'Skills',
-          description: 'Auto-discovered user skills',
-          badge: String(userSkillsCount)
-        },
-        {
-          id: 'agents',
-          label: 'Agents',
-          description: 'Custom subagents available everywhere',
-          badge: String(userAgentsCount)
-        },
-        {
-          id: 'hooks',
-          label: 'Hooks',
-          description: 'Lifecycle automations & guardrails',
-          badge: String(userHooksCount)
-        },
-        {
-          id: 'instructions',
-          label: 'Instructions',
-          description: 'Global system prompt (CLAUDE.md)',
-          badge: String(instructionLineCount)
-        }
-      ]
-    : [];
 
   const mainNavigation: Array<{
     id: MainSection;
@@ -669,23 +275,45 @@ const App = () => {
           description: 'Snapshot of settings health'
         },
         {
-          id: 'user',
-          label: 'User Settings',
-          description: 'Global configuration & assets',
-          badge: String(
-            generalKeyCount + userSkillsCount + userAgentsCount + userHooksCount
-          )
+          id: 'skills',
+          label: 'Skills',
+          description: 'User-defined skills',
+          badge: String(userSkillsCount)
+        },
+        {
+          id: 'agents',
+          label: 'Agents',
+          description: 'Subagents & assistants',
+          badge: String(userAgentsCount)
+        },
+        {
+          id: 'hooks',
+          label: 'Hooks',
+          description: 'Lifecycle automations',
+          badge: String(userHooksCount)
+        },
+        {
+          id: 'instructions',
+          label: 'Instructions',
+          description: 'Global system prompt',
+          badge: String(instructionLineCount)
+        },
+        {
+          id: 'mcp',
+          label: 'MCP Servers',
+          description: 'Model Context Protocol',
+          badge: String(mcpCount)
         },
         {
           id: 'projects',
           label: 'Projects',
-          description: 'Inherited project files',
+          description: 'Project-specific settings',
           badge: String(discoveries.projects?.length ?? 0)
         },
         {
           id: 'hierarchy',
           label: 'Hierarchy',
-          description: 'Precedence of active values',
+          description: 'Settings precedence',
           badge: resolvedSettings
             ? String(Object.keys(resolvedSettings).length)
             : undefined
@@ -693,77 +321,355 @@ const App = () => {
       ]
     : [];
 
+  const renderSkillsSection = () => {
+    if (!discoveries) return null;
+
+    const skills = discoveries.user?.skills ?? [];
+
+      return (
+          <div>
+        <h1 className="text-2xl font-bold mb-6">Skills</h1>
+        <p className="text-muted-foreground mb-6">
+          Skills that auto-activate across all projects.
+        </p>
+
+          {skills.length === 0 ? (
+            <Card>
+            <CardContent className="py-8 text-center">
+              <p className="text-muted-foreground">No skills found in ~/.claude/skills/</p>
+              </CardContent>
+            </Card>
+          ) : (
+              <div className="space-y-4">
+                {skills.map((skill: any, index: number) => (
+                  <Card key={skill.path ?? index}>
+                <CardHeader>
+                  <div className="flex justify-between items-center">
+                    <CardTitle className="capitalize">{skill.name ?? `Skill ${index + 1}`}</CardTitle>
+                        <Badge variant="outline">Skill</Badge>
+                      </div>
+                      {skill.path && (
+                    <p className="text-sm font-mono text-muted-foreground">{skill.path}</p>
+                      )}
+                    </CardHeader>
+                    <CardContent>
+                  <div className="space-y-3">
+                      <p className="text-sm text-muted-foreground">
+                        {getMarkdownPreview(skill.content)}
+                      </p>
+                    {skill.content && (
+                      <ScrollArea className="h-32 border rounded p-3">
+                        <pre className="text-xs whitespace-pre-wrap">{skill.content}</pre>
+                      </ScrollArea>
+                    )}
+                  </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+          )}
+        </div>
+      );
+  };
+
+  const renderAgentsSection = () => {
+    if (!discoveries) return null;
+
+    const agents = discoveries.user?.agents ?? [];
+
+      return (
+          <div>
+        <h1 className="text-2xl font-bold mb-6">Agents</h1>
+        <p className="text-muted-foreground mb-6">
+          Specialized assistants available globally.
+        </p>
+
+          {agents.length === 0 ? (
+            <Card>
+            <CardContent className="py-8 text-center">
+              <p className="text-muted-foreground">No agents found in ~/.claude/agents/</p>
+              </CardContent>
+            </Card>
+          ) : (
+              <div className="space-y-4">
+                {agents.map((agent: any, index: number) => (
+                  <Card key={agent.path ?? index}>
+                <CardHeader>
+                  <div className="flex justify-between items-center">
+                    <CardTitle className="capitalize">{agent.name ?? `Agent ${index + 1}`}</CardTitle>
+                        <Badge variant="outline">Agent</Badge>
+                      </div>
+                      {agent.path && (
+                    <p className="text-sm font-mono text-muted-foreground">{agent.path}</p>
+                      )}
+                    </CardHeader>
+                    <CardContent>
+                  <div className="space-y-3">
+                      <p className="text-sm text-muted-foreground">
+                        {getMarkdownPreview(agent.content)}
+                      </p>
+                    {agent.content && (
+                      <ScrollArea className="h-32 border rounded p-3">
+                        <pre className="text-xs whitespace-pre-wrap">{agent.content}</pre>
+                      </ScrollArea>
+                    )}
+                  </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+          )}
+        </div>
+      );
+  };
+
+  const renderHooksSection = () => {
+    if (!discoveries) return null;
+
+    const userSettings = discoveries.user?.settings ?? {};
+    const hooksConfig: Record<string, any[]> = (userSettings?.hooks ?? {}) as Record<string, any[]>;
+    const hookEntries = Object.entries(hooksConfig);
+
+      return (
+          <div>
+        <h1 className="text-2xl font-bold mb-6">Hooks</h1>
+        <p className="text-muted-foreground mb-6">
+          Lifecycle automations configured in settings.json.
+        </p>
+
+          {hookEntries.length === 0 ? (
+            <Card>
+            <CardContent className="py-8 text-center">
+              <p className="text-muted-foreground">No hooks configured</p>
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="space-y-4">
+              {hookEntries.map(([eventName, configs]: [string, any[]]) => (
+                <Card key={eventName}>
+                <CardHeader>
+                  <div className="flex justify-between items-center">
+                    <CardTitle>{eventName}</CardTitle>
+                    <Badge variant="outline">{configs?.length ?? 0} rules</Badge>
+                    </div>
+                  </CardHeader>
+                <CardContent>
+                  <div className="space-y-3">
+                    {(configs ?? []).map((config: any, idx: number) => (
+                      <div key={idx} className="border rounded p-3">
+                        {config.matcher && (
+                          <div className="text-sm text-muted-foreground mb-2">
+                            Matcher: <code className="text-xs">{config.matcher}</code>
+                          </div>
+                        )}
+                        <div className="space-y-2">
+                          {(config.hooks ?? []).map((hook: any, hookIdx: number) => (
+                            <div key={hookIdx} className="bg-muted p-2 rounded text-sm">
+                              <div className="flex justify-between items-center mb-1">
+                                <span className="font-medium">
+                                  {hook.type ? hook.type.toUpperCase() : 'COMMAND'}
+                                </span>
+                                {hook.timeout && (
+                                  <Badge variant="outline" className="text-xs">{hook.timeout}s</Badge>
+                                )}
+                              </div>
+                              {hook.command && (
+                                <code className="text-xs block">{hook.command}</code>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
+        </div>
+      );
+  };
+
+  const renderInstructionsSection = () => {
+    if (!discoveries) return null;
+
+    const memory = discoveries.user?.memory ?? '';
+    const lineCount = memory ? memory.split('\n').filter((line: string) => line.trim().length > 0).length : 0;
+
+      return (
+          <div>
+        <h1 className="text-2xl font-bold mb-6">Global Instructions</h1>
+        <p className="text-muted-foreground mb-6">
+          Instructions loaded into every Claude session.
+        </p>
+
+          {memory ? (
+            <Card>
+            <CardHeader>
+              <div className="flex justify-between items-center">
+                <CardTitle>CLAUDE.md</CardTitle>
+                <Badge variant="outline">{lineCount} lines</Badge>
+                </div>
+              <p className="text-sm font-mono text-muted-foreground">
+                {discoveries.user?.memoryPath ?? '~/.claude/CLAUDE.md'}
+              </p>
+              </CardHeader>
+              <CardContent>
+              <ScrollArea className="h-96">
+                <pre className="text-sm whitespace-pre-wrap">{memory}</pre>
+                </ScrollArea>
+              </CardContent>
+            </Card>
+          ) : (
+            <Card>
+            <CardContent className="py-8 text-center">
+              <p className="text-muted-foreground">No CLAUDE.md found</p>
+              </CardContent>
+            </Card>
+          )}
+        </div>
+      );
+  };
+
+  const renderMCPSection = () => {
+    if (!discoveries) return null;
+
+    const userSettings = discoveries.user?.settings ?? {};
+    const mcpServers = userSettings?.mcpServers ?? {};
+    const serverCount = Object.keys(mcpServers).length;
+
+    return (
+      <div>
+        <h1 className="text-2xl font-bold mb-6">MCP Servers</h1>
+        <p className="text-muted-foreground mb-6">
+          Model Context Protocol servers configured for Claude.
+        </p>
+
+        <div className="mb-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>MCP Configuration</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                <div className="text-sm">
+                  <span className="font-medium">Total servers:</span> {serverCount}
+                </div>
+                {serverCount > 0 && (
+                  <ScrollArea className="h-64 border rounded p-3">
+                    <pre className="text-xs">
+                      {JSON.stringify(mcpServers, null, 2)}
+                    </pre>
+                  </ScrollArea>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {serverCount === 0 ? (
+          <Card>
+            <CardContent className="py-8 text-center">
+              <p className="text-muted-foreground">No MCP servers configured</p>
+            </CardContent>
+          </Card>
+        ) : (
+          <div className="grid gap-4">
+            {Object.entries(mcpServers).map(([serverName, serverConfig]: [string, any]) => (
+              <Card key={serverName}>
+                <CardHeader>
+                  <div className="flex justify-between items-center">
+                    <CardTitle className="font-mono text-sm">{serverName}</CardTitle>
+                    <Badge variant="outline">MCP Server</Badge>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <ScrollArea className="h-32 border rounded p-3">
+                    <pre className="text-xs">
+                      {JSON.stringify(serverConfig, null, 2)}
+                    </pre>
+                  </ScrollArea>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  };
+
   const renderOverviewSection = () => {
     if (!discoveries) return null;
 
     return (
-      <div className="space-y-6">
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div>
+        <h1 className="text-2xl font-bold mb-6">Overview</h1>
+
+        <div className="grid grid-cols-2 gap-4 mb-8">
           <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium">User Settings</CardTitle>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base">User Settings</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">
+              <div className="text-2xl font-bold mb-1">
                 {discoveries.user.settings ? '✓' : '✗'}
               </div>
-              <p className="text-xs text-muted-foreground">
-                Main configuration at ~/.claude/settings.json
+              <p className="text-sm text-muted-foreground">
+                ~/.claude/settings.json
               </p>
             </CardContent>
           </Card>
+
           <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium">Enterprise Policy</CardTitle>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base">Enterprise Policy</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">
-                {discoveries.enterprise.settings ? '✓' : '✗'}
+              <div className="text-2xl font-bold mb-1">
+                {discoveries.enterprise.settings ? '✓' : '—'}
               </div>
-              <p className="text-xs text-muted-foreground">
-                Managed organization overrides
+              <p className="text-sm text-muted-foreground">
+                Organization overrides
               </p>
             </CardContent>
           </Card>
+
           <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium">Projects</CardTitle>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base">Projects</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{discoveries.projects.length}</div>
-              <p className="text-xs text-muted-foreground">
-                Directories containing project-level settings
-              </p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium">User Extensions</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">
-                {discoveries.user.skills.length +
-                  discoveries.user.agents.length +
-                  discoveries.user.commands.length}
+              <div className="text-2xl font-bold mb-1">
+                {discoveries.projects.length}
               </div>
-              <p className="text-xs text-muted-foreground">
-                Skills, agents, commands available globally
+              <p className="text-sm text-muted-foreground">
+                Project directories
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base">Extensions</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold mb-1">
+                {discoveries.user.skills.length + discoveries.user.agents.length + discoveries.user.commands.length}
+              </div>
+              <p className="text-sm text-muted-foreground">
+                Skills, agents, commands
               </p>
             </CardContent>
           </Card>
         </div>
 
-        <div className="grid gap-4 lg:grid-cols-2">
           <SettingsFileCard
             title="Enterprise managed-settings.json"
             data={discoveries.enterprise.settings}
-            path={
-              discoveries.enterprise.settingsPath ??
-              '/Library/Application Support/ClaudeCode/managed-settings.json'
-            }
+          path={discoveries.enterprise.settingsPath ?? '/Library/Application Support/ClaudeCode/managed-settings.json'}
             scope="enterprise"
           />
-        </div>
       </div>
     );
   };
@@ -772,38 +678,34 @@ const App = () => {
     if (!discoveries) return null;
 
     return (
-      <div className="space-y-6">
-        <Card>
+      <div>
+        <h1 className="text-2xl font-bold mb-6">Projects</h1>
+
+        <Card className="mb-6">
           <CardHeader>
-            <CardTitle>Project Discovery Summary</CardTitle>
-            <CardDescription>
-              Aggregated insight across all nested projects.
-            </CardDescription>
+            <CardTitle>Summary</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-2 gap-4 text-sm md:grid-cols-4">
+            <div className="grid grid-cols-2 gap-4 text-sm">
               <div>
-                <div className="font-medium text-lg">{discoveries.projects.length}</div>
+                <div className="text-2xl font-bold">{discoveries.projects.length}</div>
                 <div className="text-muted-foreground">Total Projects</div>
               </div>
               <div>
-                <div className="font-medium text-lg">
+                <div className="text-2xl font-bold">
                   {discoveries.projects.filter((p: any) => p.settings).length}
                 </div>
                 <div className="text-muted-foreground">With Settings</div>
               </div>
               <div>
-                <div className="font-medium text-lg">
+                <div className="text-2xl font-bold">
                   {discoveries.projects.filter((p: any) => p.settingsLocal).length}
                 </div>
                 <div className="text-muted-foreground">With Local Overrides</div>
               </div>
               <div>
-                <div className="font-medium text-lg">
-                  {discoveries.projects.reduce(
-                    (acc: number, p: any) => acc + p.skills.length,
-                    0
-                  )}
+                <div className="text-2xl font-bold">
+                  {discoveries.projects.reduce((acc: number, p: any) => acc + p.skills.length, 0)}
                 </div>
                 <div className="text-muted-foreground">Total Project Skills</div>
               </div>
@@ -811,7 +713,7 @@ const App = () => {
           </CardContent>
         </Card>
 
-        <div className="grid gap-4">
+        <div className="space-y-4">
           {discoveries.projects.map((project: any, index: number) => (
             <ProjectCard key={project.path ?? index} project={project} />
           ))}
@@ -823,36 +725,39 @@ const App = () => {
   const renderHierarchySection = () => {
     if (!resolvedSettings) {
       return (
+        <div>
+          <h1 className="text-2xl font-bold mb-6">Settings Hierarchy</h1>
         <Card>
-          <CardContent className="py-10 text-center text-muted-foreground">
-            Run discovery to resolve the active precedence chain.
+            <CardContent className="py-8 text-center">
+              <p className="text-muted-foreground">Run discovery to resolve the active precedence chain.</p>
           </CardContent>
         </Card>
+        </div>
       );
     }
 
     return (
+      <div>
+        <h1 className="text-2xl font-bold mb-6">Settings Hierarchy</h1>
+        <p className="text-muted-foreground mb-6">
+          Active values after merging all scopes.
+        </p>
+
       <Card>
         <CardHeader>
-          <CardTitle>Settings Hierarchy Resolution</CardTitle>
-          <CardDescription>
-            Active values after merging enterprise, project, local, and user scopes.
-          </CardDescription>
+            <CardTitle>Resolved Settings</CardTitle>
         </CardHeader>
         <CardContent>
-          <ScrollArea className="h-[520px] pr-4">
-            <div className="space-y-1">
+            <ScrollArea className="h-96">
+              <div className="space-y-2">
               {Object.entries(resolvedSettings).map(([key, info]: [string, any]) => (
-                <div
-                  key={key}
-                  className="flex items-center justify-between rounded-md border px-3 py-2"
-                >
-                  <div className="font-medium font-mono text-sm">{key}</div>
+                  <div key={key} className="flex items-center justify-between p-3 border rounded">
+                    <code className="text-sm font-mono">{key}</code>
                   <div className="flex items-center gap-2">
                     <Badge variant={getScopeBadgeVariant(info.source)}>{info.source}</Badge>
                     {info.allLayers.length > 1 && (
                       <span className="text-xs text-muted-foreground">
-                        ({info.allLayers.length} sources)
+                          ({info.allLayers.length})
                       </span>
                     )}
                   </div>
@@ -862,6 +767,7 @@ const App = () => {
           </ScrollArea>
         </CardContent>
       </Card>
+      </div>
     );
   };
 
@@ -869,8 +775,16 @@ const App = () => {
     switch (selectedSection) {
       case 'overview':
         return renderOverviewSection();
-      case 'user':
-        return renderUserSection(selectedUserSection);
+      case 'skills':
+        return renderSkillsSection();
+      case 'agents':
+        return renderAgentsSection();
+      case 'hooks':
+        return renderHooksSection();
+      case 'instructions':
+        return renderInstructionsSection();
+      case 'mcp':
+        return renderMCPSection();
       case 'projects':
         return renderProjectsSection();
       case 'hierarchy':
@@ -882,135 +796,95 @@ const App = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="border-b bg-card">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4">
-          <h1 className="text-2xl font-semibold text-foreground">
-            Claude Code Settings Manager
-          </h1>
-          <Button onClick={handleDiscoverSettings} disabled={loading} size="lg">
-            {loading ? 'Discovering…' : 'Discover Settings'}
-          </Button>
+      <header className="border-b">
+        <div className="flex h-16 items-center px-6">
+          <div className="flex items-center space-x-4">
+            <h1 className="text-lg font-semibold">Claude Settings</h1>
+          </div>
+          <div className="ml-auto">
+            <Button
+              onClick={handleDiscoverSettings}
+              disabled={loading || !window.electronAPI}
+              variant="outline"
+              size="sm"
+            >
+              {loading ? "Refreshing..." : "Refresh"}
+            </Button>
+          </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl p-4">
-        {error && (
-          <Card className="mb-4 border-destructive bg-destructive/5">
-            <CardContent className="pt-6">
-              <div className="font-medium text-destructive">{error}</div>
-            </CardContent>
-          </Card>
-        )}
-
-        {lastFileChange && (
-          <Card className="mb-4 border-yellow-500 bg-yellow-500/10">
-            <CardContent className="pt-6">
-              <div className="font-medium text-yellow-800">
-                ⚡ File changed: <code className="font-mono">{lastFileChange.path}</code>
-                <span className="ml-2 text-sm">({lastFileChange.eventType})</span>
-              </div>
-            </CardContent>
-          </Card>
-        )}
-
-        {discoveries ? (
-          <div className="grid gap-6 lg:grid-cols-[280px_1fr] xl:grid-cols-[320px_1fr]">
-            <aside className="flex flex-col gap-2 rounded-lg border bg-card p-4">
-              <h2 className="px-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                Navigation
-              </h2>
+      <main className="flex h-[calc(100vh-4rem)]">
+        {/* Left Sidebar */}
+        <div className="w-64 border-r bg-muted/50">
+          <div className="p-4">
+            <h2 className="text-sm font-medium mb-4">Settings</h2>
+            <nav className="space-y-1">
               {mainNavigation.map(section => (
                 <button
                   key={section.id}
                   onClick={() => setSelectedSection(section.id)}
                   className={cn(
-                    'flex flex-col rounded-md px-3 py-2 text-left text-sm transition-colors hover:bg-muted',
-                    selectedSection === section.id &&
-                      'bg-primary text-primary-foreground hover:bg-primary/90'
+                    'w-full text-left px-3 py-2 text-sm hover:bg-accent hover:text-accent-foreground',
+                    selectedSection === section.id && 'bg-accent text-accent-foreground font-medium'
                   )}
                 >
-                  <div className="flex items-center justify-between">
-                    <span className="font-medium">{section.label}</span>
+                  {section.label}
                     {section.badge && (
-                      <Badge
-                        variant={
-                          selectedSection === section.id ? 'secondary' : 'outline'
-                        }
-                        className="px-2"
-                      >
+                    <span className="ml-2 text-xs text-muted-foreground">
                         {section.badge}
-                      </Badge>
-                    )}
-                  </div>
-                  <p
-                    className={cn(
-                      'mt-1 text-xs',
-                      selectedSection === section.id
-                        ? 'text-primary-foreground/80'
-                        : 'text-muted-foreground'
-                    )}
-                  >
-                    {section.description}
-                  </p>
+                    </span>
+                  )}
                 </button>
               ))}
+            </nav>
+          </div>
+        </div>
 
-              {selectedSection === 'user' && userNavigation.length > 0 && (
-                <>
-                  <Separator className="my-3" />
-                  <h3 className="px-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                    User scope
-                  </h3>
-                  {userNavigation.map(section => (
-                    <button
-                      key={section.id}
-                      onClick={() => setSelectedUserSection(section.id)}
-                      className={cn(
-                        'flex flex-col rounded-md px-3 py-2 text-left text-xs transition-colors hover:bg-muted',
-                        selectedUserSection === section.id &&
-                          'bg-secondary text-secondary-foreground hover:bg-secondary/80'
-                      )}
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="font-medium capitalize">{section.label}</span>
-                        {section.badge && (
-                          <Badge
-                            variant={
-                              selectedUserSection === section.id ? 'default' : 'outline'
-                            }
-                            className="px-2"
-                          >
-                            {section.badge}
-                          </Badge>
-                        )}
+        {/* Right Content Area */}
+        <div className="flex-1 overflow-auto">
+          <div className="p-6">
+            {error && (
+              <div className="mb-4 p-4 border border-destructive bg-destructive/10">
+                <p className="text-sm text-destructive">{error}</p>
                       </div>
-                      <p
-                        className={cn(
-                          'mt-1 text-[10px]',
-                          selectedUserSection === section.id
-                            ? 'text-secondary-foreground/80'
-                            : 'text-muted-foreground'
-                        )}
-                      >
-                        {section.description}
-                      </p>
-                    </button>
-                  ))}
-                </>
-              )}
-            </aside>
+            )}
 
-            <section className="space-y-6">
-              {renderActiveSection()}
-            </section>
+            {lastFileChange && (
+              <div className="mb-4 p-4 border bg-muted">
+                <p className="text-sm">
+                  File changed: <code className="bg-background px-1">{lastFileChange.path}</code>
+                  <span className="ml-2 text-muted-foreground">({lastFileChange.eventType})</span>
+                </p>
+              </div>
+            )}
+
+            {loading ? (
+              <div className="flex items-center justify-center py-12">
+                <div className="text-center">
+                  <div className="mb-4">
+                    <div className="w-16 h-16 mx-auto border-2 border-muted-foreground/20 border-t-foreground animate-spin rounded-none"></div>
+                  </div>
+                  <h2 className="text-xl font-semibold mb-2">Discovering Settings...</h2>
+                  <p className="text-muted-foreground">Scanning your system for Claude configuration files.</p>
+                </div>
+              </div>
+            ) : !window.electronAPI ? (
+              <div className="flex items-center justify-center py-12">
+                <div className="text-center">
+                  <h2 className="text-xl font-semibold mb-2">Electron Required</h2>
+                  <p className="text-muted-foreground max-w-md">
+                    This application requires Electron to run. Please use the Electron app instead of a web browser.
+                  </p>
+                </div>
           </div>
         ) : (
-          <Card>
-            <CardContent className="py-10 text-center text-muted-foreground">
-              Click “Discover Settings” to populate the dashboard.
-            </CardContent>
-          </Card>
-        )}
+              <div className="space-y-6">
+                {renderActiveSection()}
+              </div>
+            )}
+          </div>
+        </div>
       </main>
     </div>
   );

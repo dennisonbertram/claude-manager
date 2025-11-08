@@ -32,6 +32,22 @@
 - **Progressive disclosure**: Show summary first, allow drilling down into details
 - **Context preservation**: Show file paths and relationships to help users understand context
 
+### Individual Settings Pages Restructure (2025-11-08)
+- **Dedicated pages improve focus**: Each user setting type gets its own full-page view
+- **Visual JSON display enhances clarity**: Formatted, scrollable JSON content for all configurations
+- **Focused content organization**: Skills, agents, hooks, instructions, and MCP servers each have dedicated space
+- **Better information density**: Full content display without navigation nesting
+- **Improved user experience**: Clear separation of concerns with dedicated interfaces
+- **Enhanced discoverability**: Each setting type is equally visible in main navigation
+- **Auto-discovery on load**: Application automatically scans for settings when opened, eliminating manual discovery step
+
+### Electron API Context Awareness (2025-11-08)
+- **Browser vs Electron context matters**: `window.electronAPI` only exists in Electron renderer process, not in regular browsers
+- **Graceful degradation**: Detect context and show appropriate messages when APIs are unavailable
+- **Preload script isolation**: `contextBridge.exposeInMainWorld` safely exposes APIs without direct Node.js access
+- **IPC communication is asynchronous**: All Electron API calls return promises and need proper error handling
+- **Development vs testing**: Playwright can test UI but not Electron-specific functionality
+
 ## Next steps (implementation-oriented, high-level)
 
 - ✅ Scaffold Electron app with React UI and IPC layer.
