@@ -11,7 +11,13 @@ import {
   CardDescription,
   Badge,
   Separator,
-  ScrollArea
+  ScrollArea,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow
 } from './components/ui';
 import './index.css';
 import { cn } from './lib/utils';
@@ -179,6 +185,16 @@ const App = () => {
     if (lines.length === 0) return 'No additional context provided.';
     const preview = lines.slice(0, 3).join(' ');
     return preview.length > 180 ? `${preview.slice(0, 177)}...` : preview;
+  };
+
+  const getSkillLineCount = (content?: string | null) => {
+    if (!content) return 0;
+    // Remove frontmatter and count non-empty lines
+    const lines = content
+      .split('\n')
+      .map(line => line.trim())
+      .filter(line => line && !line.startsWith('---'));
+    return lines.length;
   };
 
   const ProjectCard = ({ project }: { project: any }) => (
@@ -370,26 +386,32 @@ const App = () => {
               </CardContent>
             </Card>
           ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {skills.map((skill: any, index: number) => (
-                  <Card
-                    key={skill.path ?? index}
-                    className="cursor-pointer hover:shadow-md transition-shadow"
-                    onClick={() => handleSkillClick(skill)}
-                  >
-                <CardHeader className="px-4 py-3 pb-2">
-                  <div className="flex justify-between items-start">
-                    <div className="flex-1 min-w-0">
-                      <CardTitle className="text-sm font-medium leading-tight">
+            <Card>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Name</TableHead>
+                    <TableHead className="text-right">Line Count</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {skills.map((skill: any, index: number) => (
+                    <TableRow
+                      key={skill.path ?? index}
+                      className="cursor-pointer hover:bg-muted/50"
+                      onClick={() => handleSkillClick(skill)}
+                    >
+                      <TableCell className="font-medium">
                         {skill.name ?? `Skill ${index + 1}`}
-                      </CardTitle>
-                    </div>
-                        <Badge variant="outline" className="text-xs ml-2">Skill</Badge>
-                      </div>
-                    </CardHeader>
-                  </Card>
-                ))}
-              </div>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {getSkillLineCount(skill.content)}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </Card>
           )}
         </div>
       );
