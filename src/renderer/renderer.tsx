@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import ReactMarkdown, { type Components } from 'react-markdown';
+import { X } from 'lucide-react';
 import remarkGfm from 'remark-gfm';
 import rehypeSlug from 'rehype-slug';
 import rehypeAutolinkHeadings from 'rehype-autolink-headings';
@@ -518,7 +519,7 @@ const App = () => {
   };
 
   const renderMarkdownViewer = (content: string) => (
-    <article className="prose prose-lg prose-slate dark:prose-invert mx-auto w-full max-w-3xl leading-relaxed">
+    <article className="notion-prose">
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         rehypePlugins={[
@@ -1147,18 +1148,25 @@ const App = () => {
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
           <div className="bg-background rounded-lg shadow-lg max-w-4xl w-full mx-4 max-h-[90vh] flex flex-col">
             <div className="p-6 border-b flex-shrink-0">
-              <h2 className="text-xl font-semibold capitalize">
-                {editingAgent.name ?? 'Agent'}
-              </h2>
-              {renderFileActions(editingAgent.path)}
+              <div className="flex items-start justify-between gap-4">
+                <div className="min-w-0">
+                  <h2 className="text-xl font-semibold capitalize">
+                    {editingAgent.name ?? 'Agent'}
+                  </h2>
+                  {renderFileActions(editingAgent.path)}
+                </div>
+                <button
+                  type="button"
+                  onClick={handleAgentCancel}
+                  className="rounded-md p-2 text-muted-foreground hover:text-foreground hover:bg-muted transition"
+                  aria-label="Close"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
             </div>
             <div className="flex-1 overflow-y-auto px-10 py-8">
               {renderMarkdownViewer(agentContent)}
-            </div>
-            <div className="flex-shrink-0 p-6 border-t flex justify-end">
-              <Button variant="outline" onClick={handleAgentCancel}>
-                Close
-              </Button>
             </div>
           </div>
         </div>
@@ -1230,23 +1238,30 @@ const App = () => {
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
           <div className="bg-background rounded-lg shadow-lg max-w-4xl w-full mx-4 max-h-[90vh] flex flex-col">
             <div className="p-6 border-b flex-shrink-0">
-              <h2 className="text-xl font-semibold">
-                {editingSkill.name}
-              </h2>
-              {editingSkill.description && (
-                <p className="text-sm text-muted-foreground mt-1">
-                  {editingSkill.description}
-                </p>
-              )}
-              {renderFileActions(editingSkill.path)}
+              <div className="flex items-start justify-between gap-4">
+                <div className="min-w-0">
+                  <h2 className="text-xl font-semibold">
+                    {editingSkill.name}
+                  </h2>
+                  {editingSkill.description && (
+                    <p className="text-sm text-muted-foreground mt-1">
+                      {editingSkill.description}
+                    </p>
+                  )}
+                  {renderFileActions(editingSkill.path)}
+                </div>
+                <button
+                  type="button"
+                  onClick={handleSkillCancel}
+                  className="rounded-md p-2 text-muted-foreground hover:text-foreground hover:bg-muted transition"
+                  aria-label="Close"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
             </div>
             <div className="flex-1 overflow-y-auto px-10 py-8">
               {renderMarkdownViewer(skillContent)}
-            </div>
-            <div className="flex-shrink-0 p-6 border-t flex justify-end">
-              <Button variant="outline" onClick={handleSkillCancel}>
-                Close
-              </Button>
             </div>
           </div>
         </div>

@@ -71,6 +71,148 @@
   .animate-pulse-subtle {
     animation: pulseSubtle 2s ease-in-out infinite;
   }
+
+  .notion-prose {
+    max-width: 52rem;
+    width: 100%;
+    margin-left: auto;
+    margin-right: auto;
+    font-family: "Inter", "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 1.0625rem;
+    line-height: 1.85;
+    letter-spacing: 0.01em;
+    color: hsl(var(--foreground));
+  }
+
+  .dark .notion-prose {
+    color: hsl(var(--foreground));
+  }
+
+  .notion-prose p {
+    margin-top: 1.2rem;
+    margin-bottom: 1.2rem;
+  }
+
+  .notion-prose h1,
+  .notion-prose h2,
+  .notion-prose h3,
+  .notion-prose h4 {
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    margin-top: 2.5rem;
+    margin-bottom: 1.2rem;
+  }
+
+  .notion-prose h1 {
+    font-size: 2.5rem;
+    line-height: 1.15;
+  }
+
+  .notion-prose h2 {
+    font-size: 2rem;
+    line-height: 1.2;
+  }
+
+  .notion-prose h3 {
+    font-size: 1.6rem;
+    line-height: 1.3;
+  }
+
+  .notion-prose ul,
+  .notion-prose ol {
+    margin: 1.4rem 0;
+    padding-left: 1.6rem;
+  }
+
+  .notion-prose ul li,
+  .notion-prose ol li {
+    margin: 0.5rem 0;
+  }
+
+  .notion-prose blockquote {
+    margin: 1.6rem 0;
+    padding: 0.75rem 1.5rem;
+    border-left: 4px solid hsl(var(--muted-foreground) / 0.4);
+    background: hsl(var(--muted) / 0.4);
+    color: hsl(var(--muted-foreground));
+    font-style: italic;
+    border-radius: 0 0.75rem 0.75rem 0;
+  }
+
+  .notion-prose code {
+    background: hsl(var(--muted));
+    padding: 0.2rem 0.45rem;
+    border-radius: 0.4rem;
+    font-size: 0.9rem;
+    font-weight: 500;
+  }
+
+  .notion-prose pre {
+    background: hsl(var(--muted) / 0.8);
+    padding: 1.2rem 1.4rem;
+    border-radius: 0.9rem;
+    font-size: 0.95rem;
+    line-height: 1.7;
+    overflow: auto;
+    border: 1px solid hsl(var(--border));
+    box-shadow: 0 10px 30px -15px rgba(15, 23, 42, 0.15);
+  }
+
+  .dark .notion-prose pre {
+    box-shadow: 0 10px 30px -18px rgba(15, 23, 42, 0.8);
+  }
+
+  .notion-prose table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    margin: 2rem 0;
+    border: 1px solid hsl(var(--border));
+    border-radius: 0.75rem;
+    overflow: hidden;
+  }
+
+  .notion-prose th,
+  .notion-prose td {
+    padding: 0.85rem 1rem;
+    border-bottom: 1px solid hsl(var(--border));
+  }
+
+  .notion-prose th {
+    text-align: left;
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    background: hsl(var(--muted));
+    color: hsl(var(--muted-foreground));
+  }
+
+  .notion-prose tr:last-child td {
+    border-bottom: none;
+  }
+
+  .notion-prose a {
+    color: hsl(217 91% 60%);
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+    transition: color 0.2s ease;
+  }
+
+  .dark .notion-prose a {
+    color: hsl(210 100% 80%);
+  }
+
+  .notion-prose a:hover {
+    color: hsl(217 91% 55%);
+  }
+
+  .notion-prose hr {
+    border: none;
+    border-top: 1px solid hsl(var(--border));
+    margin: 2.5rem 0;
+  }
 }
 
 @keyframes fadeIn {
