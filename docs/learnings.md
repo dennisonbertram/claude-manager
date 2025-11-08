@@ -29,7 +29,11 @@ Successfully enhanced the skills UI to display smaller cards with descriptions a
   - Modal includes skill name/description in header and file path
   - **File action buttons** in header:
     - "📁 Open in Finder" - Opens file location in file explorer
-    - "✏️ Open in Editor" - Opens file in default text editor (VS Code, etc.)
+    - **Editor selection dropdown** - Choose from auto-detected text editors:
+      - Auto-detects common editors (VS Code, Cursor, Sublime Text, etc.)
+      - Shows editor icons and names in dropdown
+      - Opens files in selected editor using shell commands
+      - Falls back to default editor if specific editor unavailable
     - Provides flexibility for different editing workflows
   - **Scrollable modal layout**:
     - Header fixed at top
