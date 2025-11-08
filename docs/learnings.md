@@ -10,15 +10,15 @@ Successfully enhanced the skills UI to display smaller cards with descriptions a
 - **Change**: Added `parseSkillFrontmatter()` function to extract description from YAML frontmatter in SKILL.md files
 - **Impact**: Skills now display their description instead of just the directory name
 
-### 2. Skill Card Redesign
+### 2. Skill Table Layout
 - **File**: `src/renderer/renderer.tsx`
 - **Changes**:
-  - Converted skills from full-width cards to compact grid layout (responsive: 1 col mobile, 2 tablet, 3 desktop)
-  - Reduced card padding and font sizes for smaller footprint
-  - **Simplified layout**: Show only skill name as title, description below in smaller text
-  - Removed content preview to focus on YAML frontmatter descriptions
-  - Added hover effects and cursor pointer for interactivity
-  - **Conditional description display**: Only show description when available
+  - **Replaced card grid with shadcn Table** for better data density
+  - **Added Table components** to UI library (`src/renderer/components/ui/table.tsx`)
+  - **Two columns**: "Name" and "Line Count"
+  - **Clickable rows** open skill editor on click
+  - **Line count calculation** excludes YAML frontmatter
+  - **Improved readability** and consistent row heights
 
 ### 3. Skill Editor Modal
 - **File**: `src/renderer/renderer.tsx`
