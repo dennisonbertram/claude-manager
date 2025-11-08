@@ -15,9 +15,10 @@ Successfully enhanced the skills UI to display smaller cards with descriptions a
 - **Changes**:
   - Converted skills from full-width cards to compact grid layout (responsive: 1 col mobile, 2 tablet, 3 desktop)
   - Reduced card padding and font sizes for smaller footprint
-  - Changed card title to use `skill.description` with fallback to `skill.name`
+  - **Improved layout**: Show skill name as title, description below in smaller, lighter text
   - Added hover effects and cursor pointer for interactivity
   - Removed file path display from cards to save space
+  - **Conditional description display**: Only show description when available
 
 ### 3. Skill Editor Modal
 - **File**: `src/renderer/renderer.tsx`
