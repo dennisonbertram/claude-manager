@@ -1075,12 +1075,49 @@ const App = () => {
                           {key.replace(/([A-Z])/g, ' $1').toLowerCase()}
                         </label>
                         {Array.isArray(value) ? (
-                          <div className="flex flex-wrap gap-1">
-                            {value.map((item: string, index: number) => (
-                              <Badge key={index} variant="secondary" className="text-xs">
-                                {item}
-                              </Badge>
-                            ))}
+                          <div className="space-y-2">
+                            <div className="flex flex-wrap gap-1">
+                              {value.map((item: string, index: number) => (
+                                <Badge key={index} variant="secondary" className="text-xs px-2 py-1 cursor-pointer hover:bg-destructive hover:text-destructive-foreground"
+                                       onClick={() => {
+                                         const newData = { ...frontmatterData };
+                                         newData[key] = value.filter((_, i) => i !== index);
+                                         setFrontmatterData(newData);
+                                       }}>
+                                  {item} ×
+                                </Badge>
+                              ))}
+                            </div>
+                            <div className="flex gap-2">
+                              <input
+                                type="text"
+                                placeholder={`Add ${key.replace(/([A-Z])/g, ' $1').toLowerCase().replace(/s$/, '').trim()}...`}
+                                className="px-2 py-1 text-sm border rounded flex-1"
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter' && e.currentTarget.value.trim()) {
+                                    const newData = { ...frontmatterData };
+                                    newData[key] = [...value, e.currentTarget.value.trim()];
+                                    setFrontmatterData(newData);
+                                    e.currentTarget.value = '';
+                                  }
+                                }}
+                              />
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={(e) => {
+                                  const input = e.currentTarget.previousElementSibling as HTMLInputElement;
+                                  if (input && input.value.trim()) {
+                                    const newData = { ...frontmatterData };
+                                    newData[key] = [...value, input.value.trim()];
+                                    setFrontmatterData(newData);
+                                    input.value = '';
+                                  }
+                                }}
+                              >
+                                Add
+                              </Button>
+                            </div>
                           </div>
                         ) : (
                           <input
