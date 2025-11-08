@@ -383,11 +383,6 @@ const App = () => {
                       <CardTitle className="text-sm font-medium leading-tight">
                         {skill.name ?? `Skill ${index + 1}`}
                       </CardTitle>
-                      {skill.description && (
-                        <CardDescription className="text-xs mt-1">
-                          {skill.description}
-                        </CardDescription>
-                      )}
                     </div>
                         <Badge variant="outline" className="text-xs ml-2">Skill</Badge>
                       </div>
