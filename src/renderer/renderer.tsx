@@ -207,6 +207,13 @@ const App = () => {
     return lines.length;
   };
 
+  const getHookCount = (configs: any[]) => {
+    return (configs ?? []).reduce((total, config) => {
+      const hooks = Array.isArray(config?.hooks) ? config.hooks.length : 0;
+      return total + hooks;
+    }, 0);
+  };
+
   const detectEditors = async () => {
     const editors = [
       { name: 'Default Editor', path: 'default', icon: '📝' }
@@ -390,6 +397,8 @@ const App = () => {
   const [selectedEditor, setSelectedEditor] = useState<string>('default');
   const [editingAgent, setEditingAgent] = useState<any>(null);
   const [agentContent, setAgentContent] = useState<string>('');
+  const [editingHook, setEditingHook] = useState<{ eventName: string; configs: any[] } | null>(null);
+  const [hookContent, setHookContent] = useState<string>('');
 
   const markdownComponents: Components = {
     table: ({ node, className, ...props }) => (
@@ -577,6 +586,55 @@ const App = () => {
     setAgentContent('');
   };
 
+  const generateHookMarkdown = (eventName: string, configs: any[]) => {
+    const lines: string[] = [
+      `# ${eventName} Hooks`,
+      '',
+      `Total configurations: ${configs?.length ?? 0}`,
+      ''
+    ];
+
+    (configs ?? []).forEach((config, index) => {
+      lines.push(`## Configuration ${index + 1}`);
+      if (config?.matcher) {
+        lines.push(`- **Matcher:** \`${config.matcher}\``);
+      }
+      if (config?.description) {
+        lines.push(`- **Description:** ${config.description}`);
+      }
+      const hooks = Array.isArray(config?.hooks) ? config.hooks : [];
+      if (hooks.length > 0) {
+        lines.push('');
+        lines.push('| Type | Command | Timeout | Notes |');
+        lines.push('| --- | --- | --- | --- |');
+        hooks.forEach((hook: any) => {
+          const type = hook?.type ? `\`${hook.type}\`` : '_command_';
+          const command = hook?.command ? `\`${hook.command}\`` : '_N/A_';
+          const timeout = hook?.timeout !== undefined ? `${hook.timeout}s` : '_default_';
+          const notes = hook?.notes ?? (hook?.description ?? '');
+          lines.push(`| ${type} | ${command} | ${timeout} | ${notes || '_'} |`);
+        });
+      } else {
+        lines.push('');
+        lines.push('_No hooks defined in this configuration._');
+      }
+      lines.push('');
+    });
+
+    return lines.join('\n').trim();
+  };
+
+  const handleHookClick = (eventName: string, configs: any[]) => {
+    setEditingHook({ eventName, configs });
+    const markdown = generateHookMarkdown(eventName, configs);
+    setHookContent(markdown);
+  };
+
+  const handleHookCancel = () => {
+    setEditingHook(null);
+    setHookContent('');
+  };
+
   const renderSkillsSection = () => {
     if (!discoveries) return null;
 
@@ -693,53 +751,35 @@ const App = () => {
 
           {hookEntries.length === 0 ? (
             <Card>
-            <CardContent className="py-8 text-center">
-              <p className="text-muted-foreground">No hooks configured</p>
+              <CardContent className="py-8 text-center">
+                <p className="text-muted-foreground">No hooks configured</p>
               </CardContent>
             </Card>
           ) : (
-            <div className="space-y-4">
-              {hookEntries.map(([eventName, configs]: [string, any[]]) => (
-                <Card key={eventName}>
-                <CardHeader>
-                  <div className="flex justify-between items-center">
-                    <CardTitle>{eventName}</CardTitle>
-                    <Badge variant="outline">{configs?.length ?? 0} rules</Badge>
-                    </div>
-                  </CardHeader>
-                <CardContent>
-                  <div className="space-y-3">
-                    {(configs ?? []).map((config: any, idx: number) => (
-                      <div key={idx} className="border rounded p-3">
-                        {config.matcher && (
-                          <div className="text-sm text-muted-foreground mb-2">
-                            Matcher: <code className="text-xs">{config.matcher}</code>
-                          </div>
-                        )}
-                        <div className="space-y-2">
-                          {(config.hooks ?? []).map((hook: any, hookIdx: number) => (
-                            <div key={hookIdx} className="bg-muted p-2 rounded text-sm">
-                              <div className="flex justify-between items-center mb-1">
-                                <span className="font-medium">
-                                  {hook.type ? hook.type.toUpperCase() : 'COMMAND'}
-                                </span>
-                                {hook.timeout && (
-                                  <Badge variant="outline" className="text-xs">{hook.timeout}s</Badge>
-                                )}
-                              </div>
-                              {hook.command && (
-                                <code className="text-xs block">{hook.command}</code>
-                              )}
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
+            <Card>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Event</TableHead>
+                    <TableHead className="text-right">Hook Count</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {hookEntries.map(([eventName, configs]: [string, any[]]) => (
+                    <TableRow
+                      key={eventName}
+                      className="cursor-pointer hover:bg-muted/50"
+                      onClick={() => handleHookClick(eventName, configs)}
+                    >
+                      <TableCell className="font-medium">{eventName}</TableCell>
+                      <TableCell className="text-right">
+                        {getHookCount(configs)}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </Card>
           )}
         </div>
       );
@@ -1119,6 +1159,30 @@ const App = () => {
             </div>
             <div className="flex-shrink-0 p-6 border-t flex justify-end">
               <Button variant="outline" onClick={handleAgentCancel}>
+                Close
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Hook Modal */}
+      {editingHook && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-background rounded-lg shadow-lg max-w-4xl w-full mx-4 max-h-[90vh] flex flex-col">
+            <div className="p-6 border-b flex-shrink-0">
+              <h2 className="text-xl font-semibold">
+                {editingHook.eventName}
+              </h2>
+              <p className="text-sm text-muted-foreground mt-1">
+                {getHookCount(editingHook.configs)} hooks configured
+              </p>
+            </div>
+            <div className="flex-1 overflow-y-auto p-6 space-y-4">
+              {renderMarkdownViewer(hookContent)}
+            </div>
+            <div className="flex-shrink-0 p-6 border-t flex justify-end">
+              <Button variant="outline" onClick={handleHookCancel}>
                 Close
               </Button>
             </div>
