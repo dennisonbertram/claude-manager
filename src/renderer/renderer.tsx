@@ -377,8 +377,13 @@ const App = () => {
                   <div className="flex justify-between items-start">
                     <div className="flex-1 min-w-0">
                       <CardTitle className="text-sm font-medium leading-tight">
-                        {skill.description ?? skill.name ?? `Skill ${index + 1}`}
+                        {skill.name ?? `Skill ${index + 1}`}
                       </CardTitle>
+                      {skill.description && (
+                        <CardDescription className="text-xs mt-1">
+                          {skill.description}
+                        </CardDescription>
+                      )}
                     </div>
                         <Badge variant="outline" className="text-xs ml-2">Skill</Badge>
                       </div>
