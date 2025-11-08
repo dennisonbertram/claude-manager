@@ -197,7 +197,7 @@ const App = () => {
     return preview.length > 180 ? `${preview.slice(0, 177)}...` : preview;
   };
 
-  const getSkillLineCount = (content?: string | null) => {
+  const getMarkdownLineCount = (content?: string | null) => {
     if (!content) return 0;
     // Remove frontmatter and count non-empty lines
     const lines = content
@@ -388,6 +388,8 @@ const App = () => {
   const [skillContent, setSkillContent] = useState<string>('');
   const [availableEditors, setAvailableEditors] = useState<Array<{name: string, path: string, icon?: string}>>([]);
   const [selectedEditor, setSelectedEditor] = useState<string>('default');
+  const [editingAgent, setEditingAgent] = useState<any>(null);
+  const [agentContent, setAgentContent] = useState<string>('');
 
   const markdownComponents: Components = {
     table: ({ node, className, ...props }) => (
@@ -443,6 +445,87 @@ const App = () => {
     )
   };
 
+  const renderFileActions = (filePath?: string | null) => {
+    if (!filePath) return null;
+    return (
+      <div className="flex items-center gap-4 mt-3">
+        <button
+          className="text-xs text-blue-600 hover:text-blue-800 hover:underline font-mono cursor-pointer"
+          onClick={async () => {
+            if (window.electronAPI?.openFileInFinder) {
+              try {
+                await window.electronAPI.openFileInFinder(filePath);
+              } catch (error) {
+                console.error('Error calling openFileInFinder:', error);
+              }
+            } else {
+              console.error('openFileInFinder not available');
+            }
+          }}
+        >
+          📁 Open in Finder
+        </button>
+
+        {availableEditors.length > 0 && (
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-muted-foreground">Editor:</span>
+            <Select value={selectedEditor} onValueChange={setSelectedEditor}>
+              <SelectTrigger className="w-48 h-8 text-xs">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {availableEditors.map((editor) => (
+                  <SelectItem key={editor.path} value={editor.path}>
+                    <div className="flex items-center gap-2">
+                      <span>{editor.icon}</span>
+                      <span>{editor.name}</span>
+                    </div>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={async () => {
+                if (window.electronAPI?.openFileInEditor) {
+                  try {
+                    const editorPath = selectedEditor === 'default' ? undefined : selectedEditor;
+                    await window.electronAPI.openFileInEditor(filePath, editorPath);
+                  } catch (error) {
+                    console.error('Error opening file in editor:', error);
+                  }
+                } else {
+                  console.error('openFileInEditor not available');
+                }
+              }}
+            >
+              Open
+            </Button>
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  const renderMarkdownViewer = (content: string) => (
+    <div className="border rounded-md p-4 bg-background max-h-96 overflow-y-auto">
+      <div className="prose prose-sm max-w-none dark:prose-invert">
+        <ReactMarkdown
+          remarkPlugins={[remarkGfm]}
+          rehypePlugins={[
+            rehypeSlug,
+            [rehypeAutolinkHeadings, { behavior: 'wrap' }],
+            [rehypeHighlight, { detect: true, ignoreMissing: true }]
+          ]}
+          components={markdownComponents}
+        >
+          {content || '*No content available*'}
+        </ReactMarkdown>
+      </div>
+    </div>
+  );
+
   const parseFrontmatter = (content: string) => {
     const lines = content.split('\n');
     if (lines.length < 2 || !lines[0].trim().startsWith('---')) {
@@ -478,6 +561,20 @@ const App = () => {
   const handleSkillCancel = () => {
     setEditingSkill(null);
     setSkillContent('');
+  };
+
+  const handleAgentClick = (agent: any) => {
+    setEditingAgent(agent);
+
+    const content = agent.fullContent || agent.content || '';
+    const { body } = parseFrontmatter(content);
+    const normalizedBody = body.replace(/^\s*(?:\r?\n)+/, '');
+    setAgentContent(normalizedBody);
+  };
+
+  const handleAgentCancel = () => {
+    setEditingAgent(null);
+    setAgentContent('');
   };
 
   const renderSkillsSection = () => {
@@ -518,7 +615,7 @@ const App = () => {
                         {skill.name ?? `Skill ${index + 1}`}
                       </TableCell>
                       <TableCell className="text-right">
-                        {getSkillLineCount(skill.content)}
+                        {getMarkdownLineCount(skill.content)}
                       </TableCell>
                     </TableRow>
                   ))}
@@ -544,38 +641,37 @@ const App = () => {
 
           {agents.length === 0 ? (
             <Card>
-            <CardContent className="py-8 text-center">
-              <p className="text-muted-foreground">No agents found in ~/.claude/agents/</p>
+              <CardContent className="py-8 text-center">
+                <p className="text-muted-foreground">No agents found in ~/.claude/agents/</p>
               </CardContent>
             </Card>
           ) : (
-              <div className="space-y-4">
-                {agents.map((agent: any, index: number) => (
-                  <Card key={agent.path ?? index}>
-                <CardHeader>
-                  <div className="flex justify-between items-center">
-                    <CardTitle className="capitalize">{agent.name ?? `Agent ${index + 1}`}</CardTitle>
-                        <Badge variant="outline">Agent</Badge>
-                      </div>
-                      {agent.path && (
-                    <p className="text-sm font-mono text-muted-foreground">{agent.path}</p>
-                      )}
-                    </CardHeader>
-                    <CardContent>
-                  <div className="space-y-3">
-                      <p className="text-sm text-muted-foreground">
-                        {getMarkdownPreview(agent.content)}
-                      </p>
-                    {agent.content && (
-                      <ScrollArea className="h-32 border rounded p-3">
-                        <pre className="text-xs whitespace-pre-wrap">{agent.content}</pre>
-                      </ScrollArea>
-                    )}
-                  </div>
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
+            <Card>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Name</TableHead>
+                    <TableHead className="text-right">Line Count</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {agents.map((agent: any, index: number) => (
+                    <TableRow
+                      key={agent.path ?? index}
+                      className="cursor-pointer hover:bg-muted/50"
+                      onClick={() => handleAgentClick(agent)}
+                    >
+                      <TableCell className="font-medium capitalize">
+                        {agent.name ?? `Agent ${index + 1}`}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {getMarkdownLineCount(agent.content)}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </Card>
           )}
         </div>
       );
@@ -1008,6 +1104,28 @@ const App = () => {
                       </div>
             )}
 
+      {/* Agent Modal */}
+      {editingAgent && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-background rounded-lg shadow-lg max-w-4xl w-full mx-4 max-h-[90vh] flex flex-col">
+            <div className="p-6 border-b flex-shrink-0">
+              <h2 className="text-xl font-semibold capitalize">
+                {editingAgent.name ?? 'Agent'}
+              </h2>
+              {renderFileActions(editingAgent.path)}
+            </div>
+            <div className="flex-1 overflow-y-auto p-6 space-y-4">
+              {renderMarkdownViewer(agentContent)}
+            </div>
+            <div className="flex-shrink-0 p-6 border-t flex justify-end">
+              <Button variant="outline" onClick={handleAgentCancel}>
+                Close
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
             {lastFileChange && (
               <div className="mb-4 p-4 border bg-muted">
                 <p className="text-sm">
@@ -1058,85 +1176,10 @@ const App = () => {
                   {editingSkill.description}
                 </p>
               )}
-              <div className="flex items-center gap-4 mt-3">
-                {editingSkill.path && (
-                  <button
-                    className="text-xs text-blue-600 hover:text-blue-800 hover:underline font-mono cursor-pointer"
-                    onClick={async () => {
-                      // Open file in Finder/Explorer
-                      if (window.electronAPI?.openFileInFinder) {
-                        try {
-                          await window.electronAPI.openFileInFinder(editingSkill.path);
-                        } catch (error) {
-                          console.error('Error calling openFileInFinder:', error);
-                        }
-                      } else {
-                        console.error('openFileInFinder not available');
-                      }
-                    }}
-                  >
-                    📁 Open in Finder
-                  </button>
-                )}
-
-                {editingSkill.path && availableEditors.length > 0 && (
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs text-muted-foreground">Editor:</span>
-                    <Select value={selectedEditor} onValueChange={setSelectedEditor}>
-                      <SelectTrigger className="w-48 h-8 text-xs">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {availableEditors.map((editor) => (
-                          <SelectItem key={editor.path} value={editor.path}>
-                            <div className="flex items-center gap-2">
-                              <span>{editor.icon}</span>
-                              <span>{editor.name}</span>
-                            </div>
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                    onClick={async () => {
-                      if (window.electronAPI?.openFileInEditor) {
-                        try {
-                          const editorPath = selectedEditor === 'default' ? undefined : selectedEditor;
-                          await window.electronAPI.openFileInEditor(editingSkill.path, editorPath);
-                        } catch (error) {
-                          console.error('Error opening file in editor:', error);
-                        }
-                      } else {
-                        console.error('openFileInEditor not available');
-                      }
-                    }}
-                    >
-                      Open
-                    </Button>
-                  </div>
-                )}
-              </div>
+              {renderFileActions(editingSkill.path)}
             </div>
             <div className="flex-1 overflow-y-auto p-6 space-y-4">
-
-              {/* Markdown Content */}
-              <div className="border rounded-md p-4 bg-background max-h-96 overflow-y-auto">
-                <div className="prose prose-sm max-w-none dark:prose-invert">
-                  <ReactMarkdown
-                    remarkPlugins={[remarkGfm]}
-                    rehypePlugins={[
-                      rehypeSlug,
-                      [rehypeAutolinkHeadings, { behavior: 'wrap' }],
-                      [rehypeHighlight, { detect: true, ignoreMissing: true }]
-                    ]}
-                    components={markdownComponents}
-                  >
-                    {skillContent || '*No content available*'}
-                  </ReactMarkdown>
-                </div>
-              </div>
+              {renderMarkdownViewer(skillContent)}
             </div>
             <div className="flex-shrink-0 p-6 border-t flex justify-end">
               <Button variant="outline" onClick={handleSkillCancel}>
