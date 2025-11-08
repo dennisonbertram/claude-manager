@@ -1,6 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
-import ReactMarkdown from 'react-markdown';
+import ReactMarkdown, { type Components } from 'react-markdown';
+import remarkGfm from 'remark-gfm';
+import rehypeSlug from 'rehype-slug';
+import rehypeAutolinkHeadings from 'rehype-autolink-headings';
+import rehypeHighlight from 'rehype-highlight';
+import 'highlight.js/styles/github.css';
 import {
   Button,
   Card,
@@ -384,6 +389,60 @@ const App = () => {
   const [availableEditors, setAvailableEditors] = useState<Array<{name: string, path: string, icon?: string}>>([]);
   const [selectedEditor, setSelectedEditor] = useState<string>('default');
 
+  const markdownComponents: Components = {
+    table: ({ node, className, ...props }) => (
+      <div className="my-4 overflow-x-auto">
+        <table
+          {...props}
+          className={cn('min-w-full border-collapse', className ?? '')}
+        />
+      </div>
+    ),
+    pre: ({ node, className, ...props }) => (
+      <pre
+        {...props}
+        className={cn(
+          'my-4 overflow-x-auto rounded-md bg-muted/70 p-4 text-sm leading-relaxed',
+          className ?? ''
+        )}
+      />
+    ),
+    code: ({ node, inline, className, children, ...props }) => {
+      if (inline) {
+        return (
+          <code
+            {...props}
+            className={cn(
+              'rounded bg-muted px-1 py-0.5 font-mono text-xs',
+              className ?? ''
+            )}
+          >
+            {children}
+          </code>
+        );
+      }
+      return (
+        <code
+          {...props}
+          className={cn('hljs', className ?? '')}
+        >
+          {children}
+        </code>
+      );
+    },
+    a: ({ node, className, ...props }) => (
+      <a
+        {...props}
+        className={cn(
+          'text-blue-600 underline decoration-blue-400 underline-offset-4 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300',
+          className ?? ''
+        )}
+        target="_blank"
+        rel="noreferrer"
+      />
+    )
+  };
+
   const parseFrontmatter = (content: string) => {
     const lines = content.split('\n');
     if (lines.length < 2 || !lines[0].trim().startsWith('---')) {
@@ -412,7 +471,8 @@ const App = () => {
     const content = skill.fullContent || skill.content || '';
     const { body } = parseFrontmatter(content);
 
-    setSkillContent(body);
+    const normalizedBody = body.replace(/^\s*(?:\r?\n)+/, '');
+    setSkillContent(normalizedBody);
   };
 
   const handleSkillCancel = () => {
@@ -1064,7 +1124,15 @@ const App = () => {
               {/* Markdown Content */}
               <div className="border rounded-md p-4 bg-background max-h-96 overflow-y-auto">
                 <div className="prose prose-sm max-w-none dark:prose-invert">
-                  <ReactMarkdown>
+                  <ReactMarkdown
+                    remarkPlugins={[remarkGfm]}
+                    rehypePlugins={[
+                      rehypeSlug,
+                      [rehypeAutolinkHeadings, { behavior: 'wrap' }],
+                      [rehypeHighlight, { detect: true, ignoreMissing: true }]
+                    ]}
+                    components={markdownComponents}
+                  >
                     {skillContent || '*No content available*'}
                   </ReactMarkdown>
                 </div>
