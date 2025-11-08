@@ -328,7 +328,7 @@ const App = () => {
 
   const handleSkillClick = (skill: any) => {
     setEditingSkill(skill);
-    setSkillEditorContent(skill.content || '');
+    setSkillEditorContent(skill.fullContent || '');
   };
 
   const handleSkillSave = async () => {

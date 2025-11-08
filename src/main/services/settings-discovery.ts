@@ -8,6 +8,7 @@ export interface ContentEntry {
   name: string;
   path: string;
   content: string | null;
+  fullContent: string | null;
   description?: string;
 }
 
@@ -182,6 +183,7 @@ const collectSkillEntries = async (
         name: entry.name,
         path: skillPath,
         content: body,
+        fullContent: content,
         description
       });
     }
@@ -205,7 +207,8 @@ const collectMarkdownFiles = async (
       files.push({
         name: entry.name.replace(/\.md$/i, ''),
         path: fullPath,
-        content
+        content,
+        fullContent: content
       });
     }
   }
