@@ -1114,15 +1114,18 @@ const App = () => {
           Active values after merging all scopes.
         </p>
 
-      <Card>
-        <CardHeader>
-            <CardTitle>Resolved Settings</CardTitle>
-          <CardDescription>
-            Toggle booleans directly; other values display their resolved state.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-            <ScrollArea className="h-96">
+      <div className="border rounded-xl bg-background shadow-sm p-4">
+        <div className="flex items-center justify-between mb-4">
+            <div>
+              <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+                Resolved Settings
+              </h2>
+              <p className="text-xs text-muted-foreground/80">
+                Toggle booleans directly; other values render as formatted chips.
+              </p>
+            </div>
+        </div>
+            <ScrollArea className="h-96 pr-4">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -1184,8 +1187,7 @@ const App = () => {
               </TableBody>
             </Table>
             </ScrollArea>
-        </CardContent>
-      </Card>
+      </div>
       </div>
     );
   };
