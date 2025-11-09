@@ -213,23 +213,6 @@ const App = () => {
     }, 0);
   };
 
-  const formatSettingValue = (value: unknown) => {
-    if (typeof value === 'boolean') return value ? 'true' : 'false';
-    if (typeof value === 'number') return value.toString();
-    if (typeof value === 'string') return value;
-    if (Array.isArray(value)) {
-      if (value.length === 0) return '[]';
-      return `[${value
-        .map(item => (typeof item === 'object' ? JSON.stringify(item) : String(item)))
-        .join(', ')}]`;
-    }
-    if (value && typeof value === 'object') {
-      return JSON.stringify(value, null, 2);
-    }
-    if (value === null || value === undefined) return 'null';
-    return String(value);
-  };
-
   const handleBooleanToggle = async (key: string, info: any, nextValue: boolean) => {
     if (info?.value === nextValue) return;
     const writableLayer = info?.allLayers?.find((layer: any) => layer?.path);
@@ -264,6 +247,117 @@ const App = () => {
         return updated;
       });
     }
+  };
+
+  const isPlainObject = (value: unknown): value is Record<string, unknown> =>
+    value !== null && typeof value === 'object' && !Array.isArray(value);
+
+  const renderStructuredValue = (value: unknown): React.ReactNode => {
+    if (typeof value === 'boolean') {
+      return (
+        <span
+          className={cn(
+            'inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-wide',
+            value ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-300' : 'bg-muted text-muted-foreground'
+          )}
+        >
+          {value ? 'true' : 'false'}
+        </span>
+      );
+    }
+
+    if (typeof value === 'number') {
+      return (
+        <span className="inline-flex items-center rounded-md bg-muted px-3 py-1 text-sm font-medium text-foreground">
+          {value}
+        </span>
+      );
+    }
+
+    if (typeof value === 'string') {
+      if (value.length === 0) {
+        return <span className="text-sm italic text-muted-foreground">empty string</span>;
+      }
+      return (
+        <div className="rounded-md border border-muted bg-background px-3 py-2 text-sm text-foreground break-words">
+          {value}
+        </div>
+      );
+    }
+
+    if (Array.isArray(value)) {
+      if (value.length === 0) {
+        return <span className="text-sm italic text-muted-foreground">[] empty array</span>;
+      }
+
+      const isPrimitiveArray = value.every(
+        item => !Array.isArray(item) && !isPlainObject(item)
+      );
+
+      if (isPrimitiveArray) {
+        return (
+          <div className="flex flex-wrap gap-2">
+            {value.map((item, idx) => (
+              <span
+                key={idx}
+                className="inline-flex items-center rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground"
+              >
+                {String(item)}
+              </span>
+            ))}
+          </div>
+        );
+      }
+
+      return (
+        <div className="space-y-2">
+          {value.map((item, idx) => (
+            <div
+              key={idx}
+              className="rounded-lg border border-border bg-muted/40 px-3 py-2"
+            >
+              <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-1">
+                Item {idx + 1}
+              </div>
+              {renderStructuredValue(item)}
+            </div>
+          ))}
+        </div>
+      );
+    }
+
+    if (isPlainObject(value)) {
+      const entries = Object.entries(value);
+      if (entries.length === 0) {
+        return <span className="text-sm italic text-muted-foreground">{'{ } empty object'}</span>;
+      }
+
+      return (
+        <div className="space-y-2">
+          {entries.map(([childKey, childValue]) => (
+            <div
+              key={childKey}
+              className="rounded-lg border border-border bg-muted/40 px-3 py-2"
+            >
+              <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-1">
+                {childKey}
+              </div>
+              {renderStructuredValue(childValue)}
+            </div>
+          ))}
+        </div>
+      );
+    }
+
+    if (value === null || value === undefined) {
+      return <span className="text-sm italic text-muted-foreground">null</span>;
+    }
+
+    return (
+      <div className="rounded-md border border-muted bg-background px-3 py-2 text-sm text-foreground">
+        {String(value)}
+      </div>
+    );
   };
 
   const detectEditors = async () => {
@@ -1043,7 +1137,6 @@ const App = () => {
                   const isBoolean = typeof info?.value === 'boolean';
                   const writableLayer = info?.allLayers?.find((layer: any) => layer?.path);
                   const isUpdating = Boolean(updatingSettings[key]);
-                  const formattedValue = formatSettingValue(info?.value);
                   return (
                     <TableRow key={key}>
                       <TableCell>
@@ -1054,23 +1147,28 @@ const App = () => {
                           <div className="flex items-center gap-3">
                             <Checkbox
                               checked={info?.value === true}
-                              disabled={!writableLayer?.path || isUpdating}
+                              disabled={!writableLayer?.path || isUpdating || loading}
                               onCheckedChange={(checked) =>
                                 handleBooleanToggle(key, info, checked === true)
                               }
                             />
-                            <span className="text-sm text-muted-foreground">
-                              {formattedValue}
+                            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                              <span>{info?.value ? 'true' : 'false'}</span>
                               {!writableLayer?.path && (
-                                <span className="ml-2 text-xs text-muted-foreground">
+                                <span className="text-xs text-muted-foreground/80">
                                   (read-only)
                                 </span>
                               )}
-                            </span>
+                              {isUpdating && (
+                                <span className="text-xs text-blue-500">
+                                  updating…
+                                </span>
+                              )}
+                            </div>
                           </div>
                         ) : (
-                          <div className="rounded-md border border-dashed border-muted bg-muted/30 px-3 py-2 text-sm text-muted-foreground whitespace-pre-wrap">
-                            {formattedValue}
+                          <div className="text-sm leading-relaxed text-foreground">
+                            {renderStructuredValue(info?.value)}
                           </div>
                         )}
                       </TableCell>
