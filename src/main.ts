@@ -1,4 +1,5 @@
 import { app, BrowserWindow, ipcMain, shell } from 'electron';
+import fs from 'fs/promises';
 import path from 'path';
 import {
   discoverSettings,
@@ -131,5 +132,44 @@ ipcMain.handle('file:open-in-editor', async (_event, payload: { filePath: string
     };
   }
 });
+
+ipcMain.handle('shell:open-external', async (_event, payload: { url: string }) => {
+  console.log('Handling shell:open-external with payload:', payload);
+  try {
+    const { url } = payload;
+    await shell.openExternal(url);
+    console.log('Successfully opened external url');
+    return { success: true };
+  } catch (error: any) {
+    console.error('Error opening external url:', error);
+    return {
+      success: false,
+      error: error?.message ?? String(error)
+    };
+  }
+});
+
+ipcMain.handle(
+  'settings:update-value',
+  async (_event, payload: { key: string; value: unknown; filePath: string }) => {
+    console.log('Handling settings:update-value with payload:', payload);
+    try {
+      const { key, value, filePath } = payload;
+      const resolvedPath = path.resolve(filePath);
+      const fileContents = await fs.readFile(resolvedPath, 'utf-8');
+      const json = JSON.parse(fileContents);
+      json[key] = value;
+      await fs.writeFile(resolvedPath, JSON.stringify(json, null, 2), 'utf-8');
+      console.log('Successfully updated setting value');
+      return { success: true, data: { key, value, filePath: resolvedPath } };
+    } catch (error: any) {
+      console.error('Error updating setting value:', error);
+      return {
+        success: false,
+        error: error?.message ?? String(error)
+      };
+    }
+  }
+);
 
 

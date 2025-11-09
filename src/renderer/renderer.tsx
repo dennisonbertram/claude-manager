@@ -1,12 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
-import ReactMarkdown, { type Components } from 'react-markdown';
 import { X } from 'lucide-react';
-import remarkGfm from 'remark-gfm';
-import rehypeSlug from 'rehype-slug';
-import rehypeAutolinkHeadings from 'rehype-autolink-headings';
-import rehypeHighlight from 'rehype-highlight';
-import 'highlight.js/styles/github.css';
 import {
   Button,
   Card,
@@ -27,8 +21,10 @@ import {
   SelectContent,
   SelectItem,
   SelectTrigger,
-  SelectValue
+  SelectValue,
+  Checkbox
 } from './components/ui';
+import MarkdownViewer from './components/MarkdownViewer';
 import './index.css';
 import { cn } from './lib/utils';
 
@@ -40,6 +36,8 @@ type ElectronAPI = {
   validateOperation?: (operation: any) => Promise<any>;
   openFileInFinder?: (filePath: string) => Promise<any>;
   openFileInEditor?: (filePath: string, editorPath?: string) => Promise<any>;
+  openExternal?: (url: string) => Promise<any>;
+  updateSetting?: (payload: { key: string; value: unknown; filePath: string }) => Promise<any>;
   onSettingsFileChanged?: (
     callback: (event: any, data: any) => void
   ) => (() => void) | void;
@@ -213,6 +211,59 @@ const App = () => {
       const hooks = Array.isArray(config?.hooks) ? config.hooks.length : 0;
       return total + hooks;
     }, 0);
+  };
+
+  const formatSettingValue = (value: unknown) => {
+    if (typeof value === 'boolean') return value ? 'true' : 'false';
+    if (typeof value === 'number') return value.toString();
+    if (typeof value === 'string') return value;
+    if (Array.isArray(value)) {
+      if (value.length === 0) return '[]';
+      return `[${value
+        .map(item => (typeof item === 'object' ? JSON.stringify(item) : String(item)))
+        .join(', ')}]`;
+    }
+    if (value && typeof value === 'object') {
+      return JSON.stringify(value, null, 2);
+    }
+    if (value === null || value === undefined) return 'null';
+    return String(value);
+  };
+
+  const handleBooleanToggle = async (key: string, info: any, nextValue: boolean) => {
+    if (info?.value === nextValue) return;
+    const writableLayer = info?.allLayers?.find((layer: any) => layer?.path);
+    if (!writableLayer?.path) {
+      console.warn('No writable path found for setting:', key);
+      return;
+    }
+
+    if (!window.electronAPI?.updateSetting) {
+      console.error('updateSetting API unavailable');
+      return;
+    }
+
+    setUpdatingSettings(prev => ({ ...prev, [key]: true }));
+    try {
+      const result = await window.electronAPI.updateSetting({
+        key,
+        value: nextValue,
+        filePath: writableLayer.path
+      });
+      if (!result?.success) {
+        throw new Error(result?.error ?? 'Failed to update setting');
+      }
+      await handleDiscoverSettings();
+    } catch (error: any) {
+      console.error('Error toggling setting:', error);
+      setError(error?.message ?? 'Failed to update setting');
+    } finally {
+      setUpdatingSettings(prev => {
+        const updated = { ...prev };
+        delete updated[key];
+        return updated;
+      });
+    }
   };
 
   const detectEditors = async () => {
@@ -400,60 +451,7 @@ const App = () => {
   const [agentContent, setAgentContent] = useState<string>('');
   const [editingHook, setEditingHook] = useState<{ eventName: string; configs: any[] } | null>(null);
   const [hookContent, setHookContent] = useState<string>('');
-
-  const markdownComponents: Components = {
-    table: ({ node, className, ...props }) => (
-      <div className="my-4 overflow-x-auto">
-        <table
-          {...props}
-          className={cn('min-w-full border-collapse', className ?? '')}
-        />
-      </div>
-    ),
-    pre: ({ node, className, ...props }) => (
-      <pre
-        {...props}
-        className={cn(
-          'my-4 overflow-x-auto rounded-md bg-muted/70 p-4 text-sm leading-relaxed',
-          className ?? ''
-        )}
-      />
-    ),
-    code: ({ node, inline, className, children, ...props }) => {
-      if (inline) {
-        return (
-          <code
-            {...props}
-            className={cn(
-              'rounded bg-muted px-1 py-0.5 font-mono text-xs',
-              className ?? ''
-            )}
-          >
-            {children}
-          </code>
-        );
-      }
-      return (
-        <code
-          {...props}
-          className={cn('hljs', className ?? '')}
-        >
-          {children}
-        </code>
-      );
-    },
-    a: ({ node, className, ...props }) => (
-      <a
-        {...props}
-        className={cn(
-          'text-blue-600 underline decoration-blue-400 underline-offset-4 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300',
-          className ?? ''
-        )}
-        target="_blank"
-        rel="noreferrer"
-      />
-    )
-  };
+  const [updatingSettings, setUpdatingSettings] = useState<Record<string, boolean>>({});
 
   const renderFileActions = (filePath?: string | null) => {
     if (!filePath) return null;
@@ -517,22 +515,6 @@ const App = () => {
       </div>
     );
   };
-
-  const renderMarkdownViewer = (content: string) => (
-    <article className="notion-prose">
-      <ReactMarkdown
-        remarkPlugins={[remarkGfm]}
-        rehypePlugins={[
-          rehypeSlug,
-          [rehypeAutolinkHeadings, { behavior: 'wrap' }],
-          [rehypeHighlight, { detect: true, ignoreMissing: true }]
-        ]}
-        components={markdownComponents}
-      >
-        {content || '*No content available*'}
-      </ReactMarkdown>
-    </article>
-  );
 
   const parseFrontmatter = (content: string) => {
     const lines = content.split('\n');
@@ -1029,6 +1011,8 @@ const App = () => {
       );
     }
 
+    const entries = Object.entries(resolvedSettings);
+
     return (
       <div>
         <h1 className="text-2xl font-bold mb-6">Settings Hierarchy</h1>
@@ -1039,25 +1023,69 @@ const App = () => {
       <Card>
         <CardHeader>
             <CardTitle>Resolved Settings</CardTitle>
+          <CardDescription>
+            Toggle booleans directly; other values display their resolved state.
+          </CardDescription>
         </CardHeader>
         <CardContent>
             <ScrollArea className="h-96">
-              <div className="space-y-2">
-              {Object.entries(resolvedSettings).map(([key, info]: [string, any]) => (
-                  <div key={key} className="flex items-center justify-between p-3 border rounded">
-                    <code className="text-sm font-mono">{key}</code>
-                  <div className="flex items-center gap-2">
-                    <Badge variant={getScopeBadgeVariant(info.source)}>{info.source}</Badge>
-                    {info.allLayers.length > 1 && (
-                      <span className="text-xs text-muted-foreground">
-                          ({info.allLayers.length})
-                      </span>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </ScrollArea>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-1/3">Key</TableHead>
+                  <TableHead>Value</TableHead>
+                  <TableHead className="w-32 text-right">Source</TableHead>
+                  <TableHead className="w-20 text-right">Layers</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {entries.map(([key, info]: [string, any]) => {
+                  const isBoolean = typeof info?.value === 'boolean';
+                  const writableLayer = info?.allLayers?.find((layer: any) => layer?.path);
+                  const isUpdating = Boolean(updatingSettings[key]);
+                  const formattedValue = formatSettingValue(info?.value);
+                  return (
+                    <TableRow key={key}>
+                      <TableCell>
+                        <code className="text-sm font-mono break-all">{key}</code>
+                      </TableCell>
+                      <TableCell>
+                        {isBoolean ? (
+                          <div className="flex items-center gap-3">
+                            <Checkbox
+                              checked={info?.value === true}
+                              disabled={!writableLayer?.path || isUpdating}
+                              onCheckedChange={(checked) =>
+                                handleBooleanToggle(key, info, checked === true)
+                              }
+                            />
+                            <span className="text-sm text-muted-foreground">
+                              {formattedValue}
+                              {!writableLayer?.path && (
+                                <span className="ml-2 text-xs text-muted-foreground">
+                                  (read-only)
+                                </span>
+                              )}
+                            </span>
+                          </div>
+                        ) : (
+                          <div className="rounded-md border border-dashed border-muted bg-muted/30 px-3 py-2 text-sm text-muted-foreground whitespace-pre-wrap">
+                            {formattedValue}
+                          </div>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <Badge variant={getScopeBadgeVariant(info.source)}>{info.source}</Badge>
+                      </TableCell>
+                      <TableCell className="text-right text-xs text-muted-foreground">
+                        {info.allLayers?.length ?? 0}
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+            </ScrollArea>
         </CardContent>
       </Card>
       </div>
@@ -1166,7 +1194,7 @@ const App = () => {
               </div>
             </div>
             <div className="flex-1 overflow-y-auto px-10 py-8">
-              {renderMarkdownViewer(agentContent)}
+              <MarkdownViewer content={agentContent} />
             </div>
           </div>
         </div>
@@ -1177,20 +1205,27 @@ const App = () => {
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
           <div className="bg-background rounded-lg shadow-lg max-w-4xl w-full mx-4 max-h-[90vh] flex flex-col">
             <div className="p-6 border-b flex-shrink-0">
-              <h2 className="text-xl font-semibold">
-                {editingHook.eventName}
-              </h2>
-              <p className="text-sm text-muted-foreground mt-1">
-                {getHookCount(editingHook.configs)} hooks configured
-              </p>
+              <div className="flex items-start justify-between gap-4">
+                <div className="min-w-0">
+                  <h2 className="text-xl font-semibold">
+                    {editingHook.eventName}
+                  </h2>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    {getHookCount(editingHook.configs)} hooks configured
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleHookCancel}
+                  className="rounded-md p-2 text-muted-foreground hover:text-foreground hover:bg-muted transition"
+                  aria-label="Close"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
             </div>
             <div className="flex-1 overflow-y-auto px-10 py-8">
-              {renderMarkdownViewer(hookContent)}
-            </div>
-            <div className="flex-shrink-0 p-6 border-t flex justify-end">
-              <Button variant="outline" onClick={handleHookCancel}>
-                Close
-              </Button>
+              <MarkdownViewer content={hookContent} />
             </div>
           </div>
         </div>
@@ -1261,7 +1296,7 @@ const App = () => {
               </div>
             </div>
             <div className="flex-1 overflow-y-auto px-10 py-8">
-              {renderMarkdownViewer(skillContent)}
+              <MarkdownViewer content={skillContent} />
             </div>
           </div>
         </div>

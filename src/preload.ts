@@ -21,6 +21,16 @@ const electronAPI = {
     return ipcRenderer.invoke('file:open-in-editor', { filePath, editorPath });
   },
 
+  openExternal: (url: string) => {
+    console.log('Calling openExternal with:', url);
+    return ipcRenderer.invoke('shell:open-external', { url });
+  },
+
+  updateSetting: (payload: { key: string; value: unknown; filePath: string }) => {
+    console.log('Calling updateSetting with:', payload);
+    return ipcRenderer.invoke('settings:update-value', payload);
+  },
+
   onSettingsFileChanged: (
     callback: (event: IpcRendererEvent, data: any) => void
   ) => {

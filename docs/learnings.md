@@ -36,18 +36,14 @@ Successfully enhanced the skills UI to display smaller cards with descriptions a
       - Opens files in selected editor using shell commands
       - Falls back to default editor if specific editor unavailable
     - Provides flexibility for different editing workflows
-  - **Scrollable modal layout**:
-    - Header fixed at top
-    - Content area scrolls when content exceeds viewport
-    - Footer with Close button fixed at bottom
-    - Proper flex layout prevents overflow issues
-- **Shows skill content as rendered markdown**:
-  - Uses `react-markdown` with `remark-gfm` to support GitHub-flavored markdown (tables, checklists)
-  - Applies `rehype-slug` + `rehype-autolink-headings` for anchored headings
-  - Uses `rehype-highlight` + `highlight.js` GitHub theme for syntax-highlighted code blocks
-  - Custom components add better styling for tables, inline code, and links
-  - Extracts content from YAML frontmatter (removes metadata)
-  - Displays with Notion-inspired typography (single scroll region, centered content, ample spacing)
+  - **Single-scroll modal layout**:
+    - Top-right close icon (X) instead of footer buttons
+    - Content centered with generous padding; header fixed at top
+  - **Shows skill content via shared markdown viewer**:
+    - Utilises `MarkdownViewer` component for Notion-like typography (centered column, luxurious spacing)
+    - Links open externally via Electron `shell.openExternal`
+    - Supports GitHub-flavoured markdown and syntax-highlighted code blocks
+    - Extracts content from YAML frontmatter (removes metadata)
 
 ### 4. Agents Table & Modal
 - **File**: `src/renderer/renderer.tsx`
@@ -57,6 +53,7 @@ Successfully enhanced the skills UI to display smaller cards with descriptions a
   - Modal reuses shared file action toolbar (Finder + editor dropdown + Open button)
   - Agent markdown rendered via same pipeline (remark-gfm, rehype-slug/autolink/highlight)
   - Shared helpers introduced for markdown viewer and file actions
+  - Close icon positioned in header, matching skill modal
 
 ### 5. Hooks Table & Modal
 - **File**: `src/renderer/renderer.tsx`
@@ -65,7 +62,25 @@ Successfully enhanced the skills UI to display smaller cards with descriptions a
   - Clickable rows open detailed modal showing hook configs rendered as markdown
   - Markdown summary generated dynamically with tables of hook commands/metadata
   - Modal shares markdown viewer helper (remark-gfm + rehype plugins) for consistent styling
-  - Displays total hook count per event; simple Close button (no file actions)
+  - Displays total hook count per event; close icon in header (no file actions)
+
+### 6. Shared MarkdownViewer Component
+- **File**: `src/renderer/components/MarkdownViewer.tsx`
+- **Highlights**:
+  - Wraps `react-markdown` with GFM + slug/autolink + syntax highlighting plugins
+  - Applies `notion-prose` typography for uniform spacing and presentation
+  - Normalises tables, code, and inline elements for consistent styling
+  - Intercepts `<a>` clicks: delegates to `shell.openExternal` via Electron preload (falls back to `window.open` on web)
+  - Reused by skills, agents, and hooks modals
+
+### 7. Settings Hierarchy Interactions
+- **File**: `src/renderer/renderer.tsx`, `src/main.ts`, `src/preload.ts`
+- **Enhancements**:
+  - Present hierarchy as table with columns for key, value, source, and layer count
+  - Boolean values render as toggles (`Checkbox`) with inline status text
+  - Toggling writes directly to the owning JSON file via new `settings:update-value` IPC
+  - Refreshes discovery afterwards to reflect merged precedence chain
+  - Non-boolean values display formatted JSON/strings in subtle bordered blocks
 
 ## Technical Implementation Details
 
@@ -89,25 +104,6 @@ const parseSkillFrontmatter = (content: string): { description?: string; body: s
 - Responsive width (max-w-4xl)
 - Proper z-index for modal stacking
 - Save/Cancel buttons with proper spacing
-
-### Markdown Editor Configuration
-```typescript
-// CSS import (required)
-import '@uiw/react-md-editor/markdown-editor.css';
-
-// Component usage
-<MDEditor
-  value={skillEditorContent}
-  onChange={(value) => setSkillEditorContent(value || '')}
-  height={384}
-  preview="edit"
-  hideToolbar={false}
-  visibleDragBar={false}
-  textareaProps={{
-    placeholder: 'Enter skill content in markdown...'
-  }}
-/>
-```
 
 ### Skill Description Generation Script
 ```typescript

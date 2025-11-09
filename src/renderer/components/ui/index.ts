@@ -15,6 +15,9 @@ export {
   TableCaption,
 } from './table';
 export {
+  Checkbox
+} from './checkbox';
+export {
   Select,
   SelectContent,
   SelectGroup,
